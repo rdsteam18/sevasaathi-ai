@@ -6,7 +6,7 @@
     <meta name="theme-color" content="#123f32" />
     <meta name="description" content="Bilingual community crisis coordination prototype." />
     <title>LifeBridge SevaSaathi | Crisis Coordination</title>
-    <link rel="stylesheet" href="styles.css?v=1.3" />
+    <link rel="stylesheet" href="styles.css?v=1.4" />
   </head>
   <body>
     <a class="skip" href="#main">Skip to content</a>
@@ -20,7 +20,9 @@
             stroke-width="2"
           />
           <path d="M10 16h12m-6-6v12" stroke="currentColor" stroke-width="2" /></svg
-        ><span>LifeBridge <b>SevaSaathi</b><small>COMMUNITY CRISIS COORDINATION</small></span></a
+        ><span
+          >LifeBridge <b>SevaSaathi</b><small>COMMUNITY CRISIS COORDINATION</small></span
+        ></a
       >
       <nav aria-label="Primary">
         <a href="#report">Report</a><a href="#cases">My cases</a><a href="#impact">Impact</a
@@ -36,31 +38,35 @@
         <p class="kicker">LIFEBRIDGE AI · SCENARIO 6: COMMUNITY CRISIS COORDINATION</p>
         <h1 id="headline">Make a crisis report<br /><em>someone can act on.</em></h1>
         <p>
-          For residents and community coordinators: describe a need in Hindi, English or Hinglish.
-          Get an urgency check, see what kind of help fits, and share a clearer request. No login
-          required.
+          For residents and community coordinators: describe a need in Hindi, English or
+          Hinglish. Get an urgency check, see what kind of help fits, and share a clearer
+          request. No login required.
         </p>
         <a class="button" href="#report">Request help <span aria-hidden="true">→</span></a>
-        <button type="button" id="heroSample" class="heroSample">Try a sample flood report</button>
+        <button type="button" id="heroSample" class="heroSample">
+          Try a sample flood report
+        </button>
       </section>
       <section class="flow" aria-label="Problem to impact">
         <article>
           <strong>01 · Problem</strong>
           <p>
-            In a crisis, requests arrive in fragments and people don’t know which groups to ask.
+            In a crisis, requests arrive in fragments and people don’t know which groups to
+            ask.
           </p>
         </article>
         <article>
           <strong>02 · Solution</strong>
           <p>
-            Turn reports into prioritized, shareable requests and match needs to a sample directory.
+            Turn reports into prioritized, shareable requests and match needs to a sample
+            directory.
           </p>
         </article>
         <article>
           <strong>03 · Impact</strong>
           <p>
-            Track requests and reported outcomes locally. Sample matches do not represent confirmed
-            help.
+            Track requests and reported outcomes locally. Sample matches do not represent
+            confirmed help.
           </p>
         </article>
       </section>
@@ -141,9 +147,9 @@
             <details>
               <summary>Optional Gemini: improve the report</summary>
               <p>
-                Use a temporary, low-quota Gemini key. If you choose Send to Gemini, Google receives
-                a contact-filtered copy of the request and any selected media. Use only fictional or
-                fully anonymized data.
+                Use a temporary, low-quota Gemini key. If you choose Send to Gemini, Google
+                receives a contact-filtered copy of the request and any selected media. Use
+                only fictional or fully anonymized data.
               </p>
               <label for="key">Gemini API key</label
               ><input
@@ -194,15 +200,23 @@
               <div><small>First point of contact</small><strong id="authority"></strong></div>
             </div>
             <label for="meter" id="priority"></label
-            ><meter id="meter" min="0" max="100" low="40" high="70" optimum="0" value="0"></meter>
+            ><meter
+              id="meter"
+              min="0"
+              max="100"
+              low="40"
+              high="70"
+              optimum="0"
+              value="0"
+            ></meter>
             <p id="reason"></p>
             <p class="note" id="timeNotice" hidden>
               High priority, not a confirmed emergency. Check availability with a verified
               coordinator now.
             </p>
             <div id="urgentNotice" class="emergency" hidden>
-              Reported signs may indicate urgent danger. Do not wait for a sample match or an online
-              request. In India, <a href="tel:112">call 112</a>.
+              Reported signs may indicate urgent danger. Do not wait for a sample match or an
+              online request. In India, <a href="tel:112">call 112</a>.
             </div>
             <div class="quickActions">
               <button type="button" id="jumpHindi">Open Hindi draft</button
@@ -210,8 +224,8 @@
             </div>
             <h3>Sample resource matches</h3>
             <p class="note">
-              Fictional directory entries show how matching works. They are not verified providers,
-              do not have contact details, and cannot be dispatched.
+              Fictional directory entries show how matching works. They are not verified
+              providers, do not have contact details, and cannot be dispatched.
             </p>
             <div id="matches"></div>
             <h3>Keep ready</h3>
@@ -253,7 +267,8 @@
         <p class="kicker">LOCAL, NOT GOVERNMENT DATA</p>
         <h2>Impact dashboard</h2>
         <p>
-          Includes six clearly labelled fictional samples; your saved cases are counted separately.
+          Includes six clearly labelled fictional samples; your saved cases are counted
+          separately.
         </p>
         <div id="figures" class="figures"></div>
         <h3>By category</h3>
@@ -266,8 +281,8 @@
         <ol>
           <li>Describe the crisis, location and how many people may need help.</li>
           <li>
-            Review urgency, sample matches and verified official safety resources. Gemini can also
-            interpret the anonymized media you choose to attach.
+            Review urgency, sample matches and verified official safety resources. Gemini can
+            also interpret the anonymized media you choose to attach.
           </li>
           <li>
             Send only the draft you review, yourself. Save the request only if you want local
@@ -280,44 +295,46 @@
         <details>
           <summary>Does this app send a request or SOS?</summary>
           <p>
-            No. Drafts can be copied or downloaded, but only you choose whether and where to send
-            them.
+            No. Drafts can be copied or downloaded, but only you choose whether and where to
+            send them.
           </p>
         </details>
         <details>
           <summary>Does it work with no key or internet?</summary>
           <p>
-            Yes. Download the files and open index.html. Local triage, directory matching, drafts,
-            samples and tracking work offline; browser settings may block local storage.
+            Yes. Download the files and open index.html. Local triage, directory matching,
+            drafts, samples and tracking work offline; browser settings may block local
+            storage.
           </p>
         </details>
         <details>
           <summary>Are priority and timelines official?</summary>
           <p>
-            No. The score is a transparent heuristic, not a dispatch decision. Timeline suggestions
-            are when to follow up, not availability or response guarantees.
+            No. The score is a transparent heuristic, not a dispatch decision. Timeline
+            suggestions are when to follow up, not availability or response guarantees.
           </p>
         </details>
         <details>
           <summary>What does Gemini see?</summary>
           <p>
-            Only when you explicitly choose Send to Gemini: your description, city and approximate
-            area, people count, selected need type, danger checkbox state, and any attached media
-            are sent to Google's Gemini API. The app does not anonymize attachments or save your key
-            or media.
+            Only when you explicitly choose Send to Gemini: your description, city and
+            approximate area, people count, selected need type, danger checkbox state, and any
+            attached media are sent to Google's Gemini API. The app does not anonymize
+            attachments or save your key or media.
           </p>
         </details>
       </section>
     </main>
     <footer>
-      <small>Build 1.3 · Submission checks</small><strong>LifeBridge SevaSaathi</strong
+      <small>Build 1.4</small><strong>LifeBridge SevaSaathi</strong
       ><span
-        >Prototype only. Review all reports. India emergencies: <a href="tel:112">112</a>.</span
+        >Prototype only. Review all reports. India emergencies:
+        <a href="tel:112">112</a>.</span
       >
     </footer>
     <div id="toast" class="toast" aria-hidden="true" hidden></div>
     <div id="toastAnnounce" class="srOnly" role="status" aria-live="polite"></div>
     <div id="resultAnnounce" class="srOnly" role="status" aria-live="polite"></div>
-    <script src="app.js?v=1.3&amp;audit=1" defer></script>
+    <script src="app.js?v=1.4" defer></script>
   </body>
 </html>

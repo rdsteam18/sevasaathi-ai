@@ -130,6 +130,7 @@ function boot({ stored } = {}) {
       location: { search: '' },
       URLSearchParams,
       AbortController,
+      AbortController,
       // The asserted UI updates are synchronous; leave animation timers inert.
       setTimeout: () => 1,
       clearTimeout: () => {},
@@ -271,4 +272,65 @@ test('Hindi and English draft toggles update language and aria-pressed', () => {
   assert.equal(ui.element('letter').lang, 'en');
   assert.equal(ui.element('hiBtn').getAttribute('aria-pressed'), 'false');
   assert.equal(ui.element('enBtn').getAttribute('aria-pressed'), 'true');
+});
+
+test('case resolution persists status and preserves the case ID on re-open', () => {
+  const ui = boot();
+  ui.fill();
+  ui.submit();
+  ui.element('save').click();
+  const toggle = ui.element('caseList').children[0].children[1];
+  const [initial] = JSON.parse(ui.storedValues.get(STORAGE_KEY));
+  toggle.click();
+  assert.match(toggle.getAttribute('aria-label'), new RegExp('Mark pending ' + initial.id));
+  assert.deepEqual(JSON.parse(ui.storedValues.get(STORAGE_KEY)), [
+    { ...initial, status: 'Resolved' },
+  ]);
+  toggle.click();
+  assert.deepEqual(JSON.parse(ui.storedValues.get(STORAGE_KEY)), [initial]);
+});
+
+test('mismatched media bytes are rejected and the offline draft remains', async () => {
+  const ui = boot();
+  ui.fill({ ...REPORT, key: 'synthetic-gemini-key' });
+  ui.element('media').files = [
+    {
+      type: 'image/png',
+      size: 3,
+      slice: () => new Blob([Uint8Array.from([255, 216, 255])]),
+    },
+  ];
+  ui.element('sendGemini').click();
+  await new Promise((resolve) => setImmediate(resolve));
+  assert.match(ui.element('mediaError').textContent, /does not match its format/i);
+  assert.match(ui.element('resultMode').textContent, /Offline analysis/);
+  assert.equal(ui.document.activeElement, ui.element('media'));
+  assert.equal(ui.requests.length, 0);
+});
+
+test('Gemini fetch failure preserves the offline draft and clears the key', async () => {
+  const ui = boot();
+  ui.fill({ ...REPORT, key: 'synthetic-gemini-key' });
+  ui.element('sendGemini').click();
+  const original = ui.element('letter').textContent;
+  await new Promise((resolve) => setImmediate(resolve));
+  assert.equal(ui.requests.length, 1);
+  assert.match(ui.element('formState').textContent, /offline draft is unchanged/i);
+  assert.equal(ui.element('letter').textContent, original);
+  assert.ok(original.length > 0);
+  assert.equal(ui.element('key').value, '');
+  assert.equal(ui.element('sendGemini').disabled, false);
+});
+
+test('editing an analyzed request hides the stale draft until it is re-analyzed', () => {
+  const ui = boot();
+  ui.fill();
+  ui.submit();
+  assert.equal(ui.element('result').hidden, false);
+  ui.element('detail').value = 'We need food donations for the community tonight.';
+  ui.element('detail').listeners.get('input')();
+  assert.equal(ui.element('result').hidden, true);
+  assert.match(ui.element('resultAnnounce').textContent, /analyze again/i);
+  ui.submit();
+  assert.match(ui.element('category').textContent, /^Food\b/);
 });

@@ -1,4 +1,7 @@
 # LifeBridge SevaSaathi
+
+**Build 1.4** · **130 automated tests**
+
 **LIFEBridge AI · Selected Scenario 6: Community Crisis Coordination · PromptWars × NEXORA**
 
 **Live demo:** https://rdsteam18.github.io/sevasaathi-ai/
@@ -78,13 +81,13 @@ Enter, never calls Gemini. The test runner is loaded only with `?test=1`.
 
 - Run `npm test` from the repository root (Node.js 22+). No dependency install
   is required. This runs `node tests.js` and `node ui.test.js`.
-- Build 1.3 audit validation: **118/118 core tests and 7/7 fake-DOM UI tests
-  passed (125 total, 0 failed)**. The UI suite checks required fields and
-  `aria-invalid`, live result rendering, literal text, metadata-only saving,
-  corrupt storage recovery, no network call without a Gemini key, and Hindi
-  language and pressed-state attributes.
-- Open the [browser test panel](https://rdsteam18.github.io/sevasaathi-ai/?test=1&build=1.3-audit)
-  for the 118 core results. The separate fake-DOM suite runs in Node only.
+- Build 1.4: **119/119 core + 11/11 fake-DOM UI = 130 passed, 0 failed**.
+  The UI suite covers required fields, accessibility states, safe draft rendering,
+  metadata-only saving, invalid stored data, bilingual toggles, edit invalidation,
+  persisted case status, rejected media headers and Gemini fallback.
+- Format source with Prettier 3.6.2 using the checked-in `.prettierrc`.
+- Open the [browser test panel](https://rdsteam18.github.io/sevasaathi-ai/?test=1&v=1.4)
+  for the 119 core results. The separate fake-DOM suite runs in Node only.
   The normal app does not load the browser test runner.
 - GitHub Actions runs `npm test` on every push using Node.js 22. The
   [layout harness](https://rdsteam18.github.io/sevasaathi-ai/qa.html) checks

@@ -1,3 +1,4 @@
+/** Initialize the shared triage API and wire the app when running in a browser. */
 (function () {
   'use strict';
   // ===== Constants and shared state =====
@@ -23,9 +24,13 @@
   const IMMEDIATE_DANGER_PATTERN = new RegExp(
     '(trapped|stranded|phans|fase hue|phansa|stuck in|cannot breathe|unconscious|' +
       'rising water|paani chadh|pani chadh|building collapse|fire spreading|फँस|फंस|' +
-      ('बेहोश|साँस नहीं|सांस नहीं|सांस लेने में मुश्किल|साँस लेने में मुश्किल|आग ' +
-        'फैल|जान को खतरा|आग लग|drowning|heart attack|bleeding|पानी भर गया|' +
-        'छत पर|ambulance)'),
+      ('बेहोश|साँस नहीं|सांस नहीं|सांस ' +
+        'लेने में मुश्किल|' +
+        'साँस लेने में मुश्किल|आग फैल|जान ' +
+        'को खतरा|आग लग|' +
+        'drowning|heart attack|bleeding|पानी भर गया|' +
+        'छत पर|ambulance|' +
+        '(?<![\\p{L}\\p{M}])(?:fire|aag|आग|burning|smoke)(?![\\p{L}\\p{M}]))'),
     'iu',
   );
   const URGENCY = {
@@ -70,7 +75,11 @@
   const MESSAGE_LANGUAGES = ['en', 'hi'];
   const FIELD_ERROR_IDS = ['detail', 'city', 'area', 'people', 'key', 'media'];
   const LATIN_DIGIT_CODE_POINTS = { hindiZero: 0x0966, gujaratiZero: 0x0ae6 };
-  /** Look up an app control by its unique HTML ID. */
+  /**
+   * Look up an app control by its unique HTML ID.
+   * @param {string} id - HTML control ID.
+   * @returns {HTMLElement} The corresponding app element.
+   */
   const byId = (id) => document.getElementById(id);
 
   let cases = [],
@@ -109,13 +118,13 @@
     [
       'Blood',
       'Treating hospital or licensed blood centre',
-      'इलाज करने वाला अस्पताल या लाइसेंस प्राप्त रक्त केंद्र',
+      'इलाज करने वाला अस्पताल या लाइसेंस ' + 'प्राप्त रक्त केंद्र',
       ['blood donor', 'blood bank', 'blood', 'खून', 'रक्त', 'khoon'],
     ],
     [
       'Medicine',
       'Treating clinic, hospital or licensed pharmacy',
-      'इलाज कर रहा क्लिनिक, अस्पताल या लाइसेंस प्राप्त दवा दुकान',
+      'इलाज कर रहा क्लिनिक, अस्पताल या ' + 'लाइसेंस प्राप्त दवा दुकान',
       [
         'medicine',
         'medication',
@@ -147,19 +156,19 @@
     [
       'Food',
       'Official relief desk or verified food support',
-      'आधिकारिक राहत केंद्र या सत्यापित भोजन सहायता',
+      'आधिकारिक राहत केंद्र या सत्यापित ' + 'भोजन सहायता',
       ['food', 'meal', 'meals', 'ration', 'khana', 'bhojan', 'खाना', 'भोजन', 'राशन'],
     ],
     [
       'Transport',
       'Official relief desk or verified transport partner',
-      'आधिकारिक राहत केंद्र या सत्यापित परिवहन सहायता',
+      'आधिकारिक राहत केंद्र या सत्यापित ' + 'परिवहन सहायता',
       ['transport', 'ride', 'vehicle', 'gaadi', 'gadi', 'वाहन', 'गाड़ी', 'यातायात'],
     ],
     [
       'Volunteers',
       'Official relief coordinator or verified volunteer group',
-      'आधिकारिक राहत समन्वयक या सत्यापित स्वयंसेवी समूह',
+      'आधिकारिक राहत समन्वयक या ' + 'सत्यापित स्वयंसेवी समूह',
       [
         'volunteer',
         'volunteers',
@@ -282,7 +291,7 @@
     {
       id: 'SS-SAMPLE-03',
       title: 'Shelter for elderly couple',
-      detail: 'पालडी में दो बुज़ुर्गों को आज रात सुरक्षित आश्रय चाहिए।',
+      detail: 'पालडी में दो बुज़ुर्गों को आज रात ' + 'सुरक्षित आश्रय चाहिए।',
       area: 'Paldi',
       city: 'Ahmedabad',
       category: 'Shelter',
@@ -330,15 +339,23 @@
       status: 'Resolved',
     },
   ];
-  /** Normalize plain text without interpreting it as markup. */
-
   // ===== Text normalization and validation =====
+  /**
+   * Normalize plain text without interpreting it as markup.
+   * @param {*} v - Value from the form or saved metadata.
+   * @returns {string} Trimmed Unicode text without unsafe control characters.
+   */
   const clean = (v) =>
     String(v ?? '')
       .normalize('NFKC')
       .replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f\u202a-\u202e\u2066-\u2069]/g, '')
       .trim();
-  /** Normalize Hindi and Gujarati numerals to ASCII digits. */
+  /**
+   * Normalize Hindi and Gujarati numerals to ASCII digits.
+   * @param {*} v - Value that may contain Indic digits.
+   * @returns {string} Text with Hindi and Gujarati digits mapped to ASCII.
+   * @example digits("१२") === "12"
+   */
   const digits = (v) =>
     String(v ?? '').replace(/[०-९૦-૯]/g, (ch) =>
       String(
@@ -348,21 +365,35 @@
             : LATIN_DIGIT_CODE_POINTS.hindiZero),
       ),
     );
-  /** Normalize input to the shared keyword and locality comparison form. */
+  /**
+   * Normalize input to the shared keyword and locality comparison form.
+   * @param {*} v - Text containing possible signals.
+   * @returns {string} Normalized lowercase text with collapsed whitespace.
+   */
   const signalText = (v) =>
     digits(clean(v))
       .normalize('NFD')
       .replace(/\u093c/g, '')
       .toLowerCase()
       .replace(/\s+/g, ' ');
-  /** Normalize known Ahmedabad spellings while preserving other city names. */
+  /**
+   * Normalize known Ahmedabad spellings while preserving other city names.
+   * @param {string} v - User-provided city.
+   * @returns {string} A comparison key; known Ahmedabad aliases share one key.
+   */
   const cityKey = (v) => {
     const x = signalText(v);
-    return ['ahmedabad', 'amdavad', 'અમદવાદ', 'અમદાવાદ', 'अहमदाबाद', 'अहमदाबाद शहर'].includes(x)
+    return ['ahmedabad', 'amdavad', 'અમદવાદ', 'અમદાવાદ', 'अहमदाबाद', 'अहमदाबाद शहर'].includes(
+      x,
+    )
       ? 'ahmedabad'
       : x;
   };
-  /** Normalize known neighbourhood aliases without guessing a location. */
+  /**
+   * Normalize known neighbourhood aliases without guessing a location.
+   * @param {string} v - User-provided area.
+   * @returns {string} A known locality key or the normalized original.
+   */
   const areaKey = (v) => {
     const x = signalText(v),
       aliases = {
@@ -378,14 +409,24 @@
       };
     return aliases[x] || x;
   };
-  /** Match English whole words or normalized non-Latin phrases. */
+  /**
+   * Match English whole words or normalized non-Latin phrases.
+   * @param {string} v - Normalized report text.
+   * @param {string} k - Candidate keyword or phrase.
+   * @returns {boolean} Whether the term appears in the report.
+   */
   const match = (v, k) => {
     const term = signalText(k);
     return /^[a-z ]+$/.test(term)
       ? (' ' + v.replace(/[^a-z0-9]+/g, ' ') + ' ').includes(' ' + term + ' ')
       : v.includes(term);
   };
-  /** Validate report fields and return normalized values plus field-specific errors. */
+  /**
+   * Validate report fields and return normalized values plus field-specific errors.
+   * @param {object} input - Raw intake fields.
+   * @param {boolean} [allowMedia=false] - Allow an attachment to replace the minimum text.
+   * @returns {{errors: object, value: object}} Field errors and normalized intake.
+   */
   function validate(input, allowMedia = false) {
     const d = clean(input.detail),
       city = clean(input.city),
@@ -417,7 +458,11 @@
   }
 
   // ===== Triage engine =====
-  /** Score a report and return its best matching need rule and keyword confidence. */
+  /**
+   * Score a report and return its best matching need rule and keyword confidence.
+   * @param {string} input - Report description in any supported language.
+   * @returns {{rule: Array, confidence: number}} Need rule and keyword confidence.
+   */
   function classify(input) {
     const d = signalText(input);
     const hits = CATEGORY_RULES.map((rule) => ({
@@ -445,13 +490,22 @@
       ),
     };
   }
-  /** Return the original urgency score, level, danger flag and reasons for a report. */
+  /**
+   * Return the original urgency score, level, danger flag and reasons for a report.
+   * @param {string} input - Report description.
+   * @param {string} category - Need category used to choose the baseline.
+   * @param {?number} [people=null] - Affected people, if reported.
+   * @param {boolean} [manualDanger=false] - Explicit immediate danger selection.
+   * @returns {object} Score, priority tier, danger flag and explanation.
+   */
   function priority(input, category, people = null, manualDanger = false) {
     const d = signalText(input);
     const danger = manualDanger || IMMEDIATE_DANGER_PATTERN.test(d);
     const vulnerable = /(children|child|elderly|senior|elder|बच्च|बुजुर्ग|bacch)/iu.test(d);
     const time = /(tonight|today|urgent|\bnow\b|aaj|jaldi|आज रात|आज|तुरंत|तत्काल)/iu.test(d);
-    const hazard = /(no food|no shelter|blocked road|unsafe|injur|बीमार|घायल|khatra)/iu.test(d);
+    const hazard = /(no food|no shelter|blocked road|unsafe|injur|बीमार|घायल|khatra)/iu.test(
+      d,
+    );
     const days = +(d.match(/(\d{1,3})\s*(?:days?|din|दिन)/u)?.[1] || 0);
     const base = BASE_URGENCY[category] || BASE_URGENCY.Other;
     const groupBonus =
@@ -501,7 +555,11 @@
         : 'No explicit urgency signals found. This is not a safety clearance.',
     };
   }
-  /** Combine triage, matches, checklist and bilingual drafts into one result. */
+  /**
+   * Combine triage, matches, checklist and bilingual drafts into one result.
+   * @param {object} input - Validated intake values.
+   * @returns {object} The offline result used by rendering and case tracking.
+   */
   function makeAnalysis(input) {
     const inferred = classify(input.detail),
       chosen = CATEGORY_RULES.find((r) => r[0] === input.need),
@@ -516,10 +574,13 @@
     };
   }
 
-  /** Rank fictional entries by type and area. No match can claim real availability. */
-
   // ===== Resource matching =====
-  /** Rank fictional same-city providers for a need using the original fit weights. */
+  /**
+   * Rank fictional same-city providers for a need using the original fit weights.
+   * @param {string} category - Requested help type.
+   * @param {{city: string, area: string}} input - Approximate report location.
+   * @returns {object[]} Ranked sample entries with scores and explanations.
+   */
   function matchResources(category, input) {
     const ci = cityKey(input.city),
       ar = areaKey(input.area);
@@ -548,10 +609,13 @@
       .slice(0, MATCH_POINTS.limit);
   }
 
-  /** Draft both languages without inventing availability or contact details. */
-
   // ===== Bilingual drafts and safety guidance =====
-  /** Build English and Hindi plain-text requests from a report and need rule. */
+  /**
+   * Build English and Hindi plain-text requests from a report and need rule.
+   * @param {object} v - Validated intake with approximate location.
+   * @param {Array} rule - Selected need rule.
+   * @returns {{en: string, hi: string}} English and Hindi unverified drafts.
+   */
   function letters(v, rule) {
     const loc = removeContacts(v.area) + ', ' + removeContacts(v.city),
       detail = removeContacts(v.detail) || 'See attached evidence; details need confirmation.';
@@ -587,11 +651,18 @@
         (v.people || 'पुष्टि बाकी') +
         '\n\nमूल विवरण: ' +
         detail +
-        ('\n\nक्या आप सहायता की उपलब्धता की पुष्टि कर सकते हैं या किसी सत्यापित समन्वयक तक ' +
-          'पहुँचा सकते हैं? निजी जानकारी सार्वजनिक न करें।'),
+        ('\n\nक्या आप सहायता की उपलब्धता की ' +
+          'पुष्टि कर सकते हैं या किसी ' +
+          'सत्यापित समन्वयक तक ' +
+          'पहुँचा सकते हैं? निजी जानकारी ' +
+          'सार्वजनिक न करें।'),
     };
   }
-  /** Return the information a resident should prepare for the selected need. */
+  /**
+   * Return the information a resident should prepare for the selected need.
+   * @param {string} category - Requested help type.
+   * @returns {string[]} General and need-specific preparation items.
+   */
   function checklist(category) {
     const x = [
       'Approximate area and a safe meeting point, if known',
@@ -625,7 +696,12 @@
       );
     return x;
   }
-  /** Build the trusted-contact SOS text; this function never sends a message. */
+  /**
+   * Build the trusted-contact SOS text; this function never sends a message.
+   * @param {object} input - Validated report and approximate location.
+   * @param {string} type - Need category for the trusted-contact draft.
+   * @returns {string} Bilingual text for review; nothing is sent.
+   */
   function sosText(input, type) {
     const loc = removeContacts(input.area) + ', ' + removeContacts(input.city);
     const size = input.people
@@ -641,11 +717,18 @@
       (' Please try to reach me directly and use official emergency services if anyone ' +
         'may be in immediate danger.\n\nज़रूरी सहायता: ') +
       loc +
-      (' के पास मदद की ज़रूरत हो सकती है। कृपया मुझसे सीधे संपर्क करें। तत्काल ख़तरे ' +
+      (' के पास मदद की ज़रूरत हो सकती है। ' +
+        'कृपया मुझसे सीधे संपर्क करें। ' +
+        'तत्काल ख़तरे ' +
         'में आधिकारिक आपात सेवाओं से संपर्क करें।')
     );
   }
-  /** Return general safety steps for a need and the immediate danger flag. */
+  /**
+   * Return general safety steps for a need and the immediate danger flag.
+   * @param {string} kind - Requested help type.
+   * @param {boolean} danger - Whether immediate danger was flagged.
+   * @returns {string[]} Relevant general safety and coordination steps.
+   */
   function steps(kind, danger) {
     if (danger)
       return [
@@ -683,12 +766,16 @@
       by[kind] || 'Check the relevant official channel to verify what help is available.',
       'Confirm the receiving organisation independently. Share only minimum necessary ' +
         'details through a trusted channel.',
-      'Save the request status locally and check directly whether help has been ' + 'arranged.',
+      'Save the request status locally and check directly whether help has been ' +
+        'arranged.',
     ];
   }
 
   // ===== Local case tracking =====
-  /** Create an eight-character local suffix prefixed with SS-. */
+  /**
+   * Create an eight-character local suffix prefixed with SS-.
+   * @returns {string} Local case identifier beginning with SS-.
+   */
   function trackingId() {
     const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789',
       bytes = new Uint8Array(LIMITS.trackingLength);
@@ -698,7 +785,10 @@
         bytes[i] = Math.floor(Math.random() * 256);
     return 'SS-' + Array.from(bytes, (n) => chars[n % chars.length]).join('');
   }
-  /** Load and validate local case metadata; return no cases if storage fails. */
+  /**
+   * Load and validate local case metadata; return no cases if storage fails.
+   * @returns {object[]} Accepted case metadata or an empty list on storage failure.
+   */
   function readCases() {
     try {
       const raw = JSON.parse(localStorage.getItem(STORAGE_KEY) || '[]');
@@ -722,7 +812,10 @@
       return [];
     }
   }
-  /** Save case metadata only and record whether device storage succeeded. */
+  /**
+   * Save case metadata only and record whether device storage succeeded.
+   * @returns {void} Updates the storage availability flag as a side effect.
+   */
   function persistCases() {
     try {
       localStorage.setItem(STORAGE_KEY, JSON.stringify(cases));
@@ -733,23 +826,43 @@
   }
 
   // ===== UI rendering =====
-  /** Set textContent on a target and return it without interpreting any HTML. */
+  /**
+   * Set textContent on a target and return it without interpreting any HTML.
+   * @param {HTMLElement} target - Node whose text should be replaced.
+   * @param {string|number} value - Literal content, never a markup fragment.
+   * @returns {HTMLElement} The same node, for callers composing UI.
+   */
   function writePlainText(target, value) {
     target.textContent = value;
     return target;
   }
-  /** Create a DOM element with optional plain text and a controlled CSS class. */
+  /**
+   * Create a DOM element with optional plain text and a controlled CSS class.
+   * @param {string} tagName - App-selected HTML tag.
+   * @param {string|number} [text] - Optional literal text.
+   * @param {string} [className] - App-selected styling hook.
+   * @returns {HTMLElement} Unattached element ready to render.
+   */
   function createTextElement(tagName, text, className) {
     const element = document.createElement(tagName);
     if (text !== undefined) writePlainText(element, text);
     if (className) element.className = className;
     return element;
   }
-  /** Replace a named list with plain-text items. */
+  /**
+   * Replace a named list with plain-text items.
+   * @param {string} id - Target list ID.
+   * @param {string[]} values - Text for the individual list entries.
+   * @returns {void}
+   */
   function renderTextList(id, values) {
     byId(id).replaceChildren(...values.map((x) => createTextElement('li', x)));
   }
-  /** Announce a short visible and screen-reader status message. */
+  /**
+   * Announce a short visible and screen-reader status message.
+   * @param {string} message - Short status shown in the toast and live region.
+   * @returns {void}
+   */
   function showToast(message) {
     clearTimeout(toastTimer);
     const el = byId('toast');
@@ -761,17 +874,29 @@
       byId('toastAnnounce').textContent = '';
     }, LIMITS.feedbackMs);
   }
-  /** Set the visible form status and optionally mark it as an error. */
+  /**
+   * Set the visible form status and optionally mark it as an error.
+   * @param {string} message - Status to show next to intake.
+   * @param {boolean} [error=false] - Apply error styling if true.
+   * @returns {void}
+   */
   function setFormStatus(message, error = false) {
     const el = byId('formState');
     el.textContent = message;
     el.classList.toggle('error', error);
   }
-  /** Refresh the description character count from the current form. */
+  /**
+   * Refresh the description character count from the current form.
+   * @returns {void} Updates only the existing character counter.
+   */
   function updateCount() {
     byId('count').textContent = byId('detail').value.length + ' / ' + LIMITS.description;
   }
-  /** Select a draft language and render that draft as safe plain text. */
+  /**
+   * Select a draft language and render that draft as safe plain text.
+   * @param {"en"|"hi"} lang - Draft language to display.
+   * @returns {void} Updates text, language metadata and pressed state together.
+   */
   function setLetter(lang) {
     activeLang = lang;
     for (const v of MESSAGE_LANGUAGES)
@@ -779,7 +904,13 @@
     byId('letter').lang = lang;
     writePlainText(byId('letter'), current.analysis.draft[lang]);
   }
-  /** Render known official resource links for the report location and risk. */
+  /**
+   * Render known official resource links for the report location and risk.
+   * @param {object} input - Validated report with approximate city.
+   * @param {string} category - Requested help type.
+   * @param {boolean} danger - Whether immediate danger was flagged.
+   * @returns {void}
+   */
   function showResources(input, category, danger) {
     const rows = [['Emergency Response Support System · India 112', 'https://112.gov.in/']];
     if (danger || category === 'Rescue')
@@ -799,13 +930,19 @@
       }),
     );
   }
-  /** Render a complete analysis result and announce its urgency. */
+  /**
+   * Render a complete analysis result and announce its urgency.
+   * @param {object} result - Current report and its analysis.
+   * @param {string} mode - Offline or Gemini mode label.
+   * @returns {void}
+   */
   function showResult(result, mode) {
     const { analysis: a, input } = result;
     byId('resultMode').textContent =
       mode + (result.sample ? ' · Sample input' : '') + ' · Review required';
     byId('summary').textContent =
-      a.summary || 'Based on your report. The situation and all sample matches are unverified.';
+      a.summary ||
+      'Based on your report. The situation and all sample matches are unverified.';
     byId('category').textContent =
       a.rule[0] + (a.confidence ? ' · ' + a.confidence + '% keyword score' : '');
     byId('authority').textContent = a.rule[1];
@@ -864,7 +1001,15 @@
   }
 
   // ===== Optional Gemini integration =====
-  /** Send an opted-in report to Gemini and return only schema-validated fields. */
+  /**
+   * Send an opted-in report to Gemini and return only schema-validated fields.
+   * @param {object} input - Validated report; recognizable contacts are stripped.
+   * @param {string} key - Temporary user-provided Gemini API key.
+   * @param {?File} file - Optional user-approved attachment.
+   * @param {AbortSignal} signal - Cancellation signal for the current request.
+   * @param {Function} [fetcher=fetch] - Injectable network function for tests.
+   * @returns {Promise<object>} Validated structured response; rejects on invalid output.
+   */
   async function requestGeminiAnalysis(input, key, file, signal, fetcher = fetch) {
     const parts = [
       {
@@ -947,7 +1092,11 @@
       throw Error('Gemini response incomplete');
     return parsed;
   }
-  /** Filter recognized contact strings before model input and shared drafts. */
+  /**
+   * Filter recognized contact strings before model input and shared drafts.
+   * @param {*} x - Draft or report text.
+   * @returns {string} Text with recognizable links, email and long numbers omitted.
+   */
   function removeContacts(x) {
     return digits(clean(x))
       .replace(/\b(?:https?:\/\/|www\.)\S+/gi, '[link omitted]')
@@ -955,12 +1104,16 @@
       .replace(/(?:\+?\d[\d .()-]{7,}\d)/g, '[number omitted]');
   }
   /**
-   * Check real file header for the supported class before forwarding media.
-   * This is a lightweight format check, not content scanning or anonymization.
+   * Check a declared MIME type against the attachment header bytes.
+   * This checks lightweight format signatures, not content or anonymization.
+   * @param {string} mime - File type declared by the browser.
+   * @param {Uint8Array} bytes - Leading bytes of the attachment.
+   * @returns {boolean} Whether the bytes match a supported signature.
    */
-  /** Check a declared MIME type against the attachment header bytes. */
   function matchesMediaHeader(mime, bytes) {
+    /** @param {number[]} prefix Expected bytes. @param {number} [offset=0] Byte offset. */
     const begins = (prefix, offset = 0) => prefix.every((n, i) => bytes[offset + i] === n);
+    /** @param {string} word ASCII signature. @param {number} [offset=0] Byte offset. */
     const ascii = (word, offset = 0) =>
       begins(
         Array.from(word, (c) => c.charCodeAt(0)),
@@ -985,7 +1138,16 @@
         return false;
     }
   }
-  /** Return the refined result or preserve the offline result on any failure. */
+  /**
+   * Return the refined result or preserve the offline result on any failure.
+   * @param {object} a - Offline result to refine or retain.
+   * @param {object} input - Validated report fields.
+   * @param {string} key - Temporary user-provided Gemini API key.
+   * @param {?File} file - Optional user-approved attachment.
+   * @param {AbortSignal} signal - Cancellation signal for the current request.
+   * @param {Function} [fetcher=fetch] - Injectable network function for tests.
+   * @returns {Promise<{analysis: object, mode: string}>} Refined or unchanged result.
+   */
   async function refineAnalysis(a, input, key, file, signal, fetcher = fetch) {
     try {
       const g = await requestGeminiAnalysis(input, key, file, signal, fetcher);
@@ -1028,7 +1190,8 @@
           removeContacts(g.en).slice(0, LIMITS.generatedDraft),
         hi:
           hi +
-          '\n\nGemini का मसौदा · साझा करने से पहले समीक्षा करें\n' +
+          '\n\nGemini का मसौदा · साझा करने से पहले ' +
+          'समीक्षा करें\n' +
           removeContacts(g.hi).slice(0, LIMITS.generatedDraft),
       };
       return { analysis: next, mode: 'gemini' };
@@ -1038,7 +1201,10 @@
   }
 
   // ===== Case list and impact dashboard =====
-  /** Render locally saved case rows and wire their status toggles. */
+  /**
+   * Render locally saved case rows and wire their status toggles.
+   * @returns {void} Rebuilds the case list from in-memory metadata.
+   */
   function renderCases() {
     const parent = byId('caseList');
     parent.replaceChildren(
@@ -1084,7 +1250,10 @@
           createTextElement('small', 'Sample case saved locally'),
         );
   }
-  /** Render the separate sample and local totals and their category charts. */
+  /**
+   * Render the separate sample and local totals and their category charts.
+   * @returns {void} Refreshes both metric totals and chart bars.
+   */
   function renderImpact() {
     const all = [...SAMPLE_CASES, ...cases.filter((c) => !c.sample)],
       live = cases.filter((c) => !c.sample);
@@ -1102,6 +1271,13 @@
         return d;
       }),
     );
+    /**
+     * Replace one chart with labeled bars based on the supplied case field.
+     * @param {string} id - Chart container ID.
+     * @param {string} field - Case metadata key to count.
+     * @param {string[]} values - Labels in the intended display order.
+     * @returns {void}
+     */
     const bars = (id, field, values) => {
       byId(id).replaceChildren(
         ...values.map((v) => {
@@ -1122,7 +1298,11 @@
   }
 
   // ===== Event handlers and form lifecycle =====
-  /** Render linked error messages and update each control validity marker. */
+  /**
+   * Render linked error messages and update each control validity marker.
+   * @param {object} [errors={}] - Map of control IDs to errors.
+   * @returns {void} Clears old errors that are absent from the new map.
+   */
   function setFieldErrors(errors = {}) {
     for (const k of FIELD_ERROR_IDS) {
       byId(k + 'Error').textContent = errors[k] || '';
@@ -1130,7 +1310,10 @@
       else byId(k).removeAttribute('aria-invalid');
     }
   }
-  /** Cancel pending analysis and hide the old result after an edit. */
+  /**
+   * Cancel pending analysis and hide the old result after an edit.
+   * @returns {void} Aborts pending Gemini work and prevents stale output being shared.
+   */
   function invalidateCurrentAnalysis() {
     revision++;
     if (pending) {
@@ -1145,7 +1328,11 @@
     byId('resultAnnounce').textContent = 'Request edited. Analyze again before sharing.';
     setFormStatus('Request edited. Analyze again before sharing.');
   }
-  /** Fill the selected fictional report and run the offline flow immediately. */
+  /**
+   * Fill the selected fictional report and run the offline flow immediately.
+   * @param {object} s - Fictional report fixture, not a real incident.
+   * @returns {void} Populates intake and triggers offline form analysis.
+   */
   function loadSample(s) {
     invalidateCurrentAnalysis();
     selectedSample = true;
@@ -1162,7 +1349,10 @@
     updateCount();
     byId('reportForm').requestSubmit(byId('analyzeBtn'));
   }
-  /** Reset sample mode and move keyboard focus back to intake. */
+  /**
+   * Reset sample mode and move keyboard focus back to intake.
+   * @returns {void} Clears sample state and resets the existing form.
+   */
   function clearSample() {
     invalidateCurrentAnalysis();
     selectedSample = false;
@@ -1173,7 +1363,11 @@
     setFormStatus('New request. Add your area and what help is needed.');
     byId('detail').focus();
   }
-  /** Export reviewed text as a temporary local file without sending it. */
+  /**
+   * Export reviewed text as a temporary local file without sending it.
+   * @param {string} plain - Already reviewed draft content.
+   * @returns {void} Starts a local text download and schedules URL cleanup.
+   */
   function downloadPlainText(plain) {
     const url = URL.createObjectURL(new Blob([plain], { type: 'text/plain;charset=utf-8' }));
     const a = createTextElement('a');
@@ -1184,7 +1378,11 @@
     a.remove();
     setTimeout(() => URL.revokeObjectURL(url), LIMITS.downloadCleanupMs);
   }
-  /** Validate intake, render the local result, and optionally request Gemini. */
+  /**
+   * Validate intake, render the local result, and optionally request Gemini.
+   * @param {boolean} useGemini - True only for the explicit Send to Gemini action.
+   * @returns {Promise<void>} Settles after rendering or preserving the offline draft.
+   */
   async function analyzeRequest(useGemini) {
     invalidateCurrentAnalysis();
     const id = revision;
@@ -1203,7 +1401,11 @@
     );
     if (useGemini && (!key || key.length > LIMITS.key))
       result.errors.key = 'Enter a temporary Gemini key, or choose Analyze offline.';
-    if (useGemini && file && (!SUPPORTED_MEDIA.has(file.type) || file.size > LIMITS.mediaBytes))
+    if (
+      useGemini &&
+      file &&
+      (!SUPPORTED_MEDIA.has(file.type) || file.size > LIMITS.mediaBytes)
+    )
       result.errors.media = 'Choose a supported photo or audio file up to 1 MB.';
     setFieldErrors(result.errors);
     const invalid = Object.keys(result.errors);
@@ -1265,7 +1467,11 @@
         : 'Gemini unavailable. The offline draft is unchanged.',
     );
   }
-  /** Update the edited field and schedule a lightweight character-count refresh. */
+  /**
+   * Update the edited field and schedule a lightweight character-count refresh.
+   * @param {string} fieldId - ID of the field changed by the user.
+   * @returns {void} Clears stale analysis/errors and debounces counter updates.
+   */
   function handleReportEdit(fieldId) {
     invalidateCurrentAnalysis();
     byId(fieldId).removeAttribute('aria-invalid');
@@ -1274,7 +1480,10 @@
     draftTimer = setTimeout(updateCount, LIMITS.countDebounceMs);
   }
 
-  /** Defer dashboard work until it is visible, unless observation is unavailable. */
+  /**
+   * Defer dashboard work until it is visible, unless observation is unavailable.
+   * @returns {void} Observes visibility or renders immediately on older browsers.
+   */
   function initializeDashboard() {
     if (!('IntersectionObserver' in window)) {
       impactVisible = true;
@@ -1290,7 +1499,14 @@
     watcher.observe(byId('impact'));
   }
 
-  /** Copy text when available; otherwise select the displayed source for manual copy. */
+  /**
+   * Copy text when available; otherwise select the displayed source for manual copy.
+   * @param {string} text - Currently displayed draft text.
+   * @param {string} sourceId - Element to select if clipboard access fails.
+   * @param {string} successMessage - Feedback after writing to the clipboard.
+   * @param {string} fallbackMessage - Feedback when text is selected instead.
+   * @returns {Promise<void>} Settles after copy or manual selection.
+   */
   async function copyDisplayedText(text, sourceId, successMessage, fallbackMessage) {
     try {
       await navigator.clipboard.writeText(text);
@@ -1305,15 +1521,24 @@
     }
   }
 
-  /** Download both reviewed language versions in a single text file. */
+  /**
+   * Download both reviewed language versions in a single text file.
+   * @returns {void} Downloads both plain-text drafts for the current result.
+   */
   function downloadBothDrafts() {
     const { en, hi } = current.analysis.draft;
     downloadPlainText(
-      'LIFEBRIDGE SEVASAATHI · UNVERIFIED HELP REQUEST\n\nENGLISH\n' + en + '\n\nहिन्दी\n' + hi,
+      'LIFEBRIDGE SEVASAATHI · UNVERIFIED HELP REQUEST\n\nENGLISH\n' +
+        en +
+        '\n\nहिन्दी\n' +
+        hi,
     );
   }
 
-  /** Save only the current case metadata and announce its local ID. */
+  /**
+   * Save only the current case metadata and announce its local ID.
+   * @returns {void} Saves metadata once; never stores the report body or API key.
+   */
   function saveCurrentCase() {
     if (!current || current.saved || current.enhancing) return;
     if (cases.length >= LIMITS.savedCases) {
@@ -1348,7 +1573,10 @@
     showToast(storeOK ? 'Case saved' : 'Saved for this session only');
   }
 
-  /** Wire sample buttons and the form; only the explicit Gemini button uses the network. */
+  /**
+   * Wire sample buttons and the form; only the explicit Gemini button uses the network.
+   * @returns {void} Connects form and sample controls after the DOM loads.
+   */
   function connectIntakeControls() {
     byId('heroSample').onclick = () => loadSample(SAMPLE_CASES[0]);
     byId('clearSample').onclick = clearSample;
@@ -1370,7 +1598,10 @@
     byId('sendGemini').onclick = () => void analyzeRequest(true);
   }
 
-  /** Wire draft navigation, copying and local export without changing UI labels. */
+  /**
+   * Wire draft navigation, copying and local export without changing UI labels.
+   * @returns {void} Connects language, SOS, copy, export and save actions.
+   */
   function connectResultControls() {
     byId('jumpHindi').onclick = () => {
       setLetter('hi');
@@ -1400,7 +1631,10 @@
     byId('save').onclick = saveCurrentCase;
   }
 
-  /** Restore local state and initialize dashboard, intake and result controls. */
+  /**
+   * Restore local state and initialize dashboard, intake and result controls.
+   * @returns {void} Bootstraps the browser UI without sending network requests.
+   */
   function initializeApp() {
     cases = readCases();
     renderCases();
@@ -1437,7 +1671,7 @@
     initializeApp();
     if (new URLSearchParams(location.search).get('test') === '1') {
       const script = document.createElement('script');
-      script.src = 'tests.js?v=1.3&audit=1';
+      script.src = 'tests.js?v=1.4';
       document.body.append(script);
     }
   }
