@@ -785,28 +785,56 @@
         bytes[i] = Math.floor(Math.random() * 256);
     return 'SS-' + Array.from(bytes, (n) => chars[n % chars.length]).join('');
   }
+  const CASE_ID_PATTERN = /^SS-[A-Z2-9]{8}$/;
+  const CASE_LEVELS = new Set(['Low', 'Medium', 'High']);
+  const CASE_STATUSES = new Set(['Pending', 'Resolved']);
+  const CASE_CATEGORIES = new Set([...CATEGORY_RULES, OTHER_CATEGORY].map(([name]) => name));
+
   /**
-   * Load and validate local case metadata; return no cases if storage fails.
-   * @returns {object[]} Accepted case metadata or an empty list on storage failure.
+   * Project a validated case onto the metadata schema, dropping unknown fields.
+   * @param {object} record - Saved case or newly created metadata.
+   * @returns {object} The only fields allowed in browser storage.
+   */
+  function caseMetadata({ id, area, city, category, level, status, sample }) {
+    return { id, area, city, category, level, status, sample: sample === true };
+  }
+
+  /**
+   * Validate persisted data before using it in the case list and dashboard.
+   * @param {*} record - Parsed entry from localStorage.
+   * @returns {boolean} Whether all essential case metadata is valid.
+   */
+  function isValidCase(record) {
+    return Boolean(
+      record &&
+        typeof record.id === 'string' &&
+        CASE_ID_PATTERN.test(record.id) &&
+        CASE_CATEGORIES.has(record.category) &&
+        CASE_LEVELS.has(record.level) &&
+        CASE_STATUSES.has(record.status) &&
+        typeof record.city === 'string' &&
+        record.city.length <= LIMITS.city &&
+        typeof record.area === 'string' &&
+        record.area.length <= LIMITS.area,
+    );
+  }
+
+  /**
+   * Load only case metadata and drop malformed entries or duplicate IDs.
+   * @returns {object[]} Accepted cases or an empty list on storage failure.
    */
   function readCases() {
     try {
       const raw = JSON.parse(localStorage.getItem(STORAGE_KEY) || '[]');
       if (!Array.isArray(raw)) return [];
-      return raw
-        .filter(
-          (c) =>
-            c &&
-            /^SS-[A-Z2-9]{8}$/.test(c.id) &&
-            CATEGORY_RULES.concat([OTHER_CATEGORY]).some((r) => r[0] === c.category) &&
-            ['Low', 'Medium', 'High'].includes(c.level) &&
-            ['Pending', 'Resolved'].includes(c.status) &&
-            typeof c.city === 'string' &&
-            c.city.length <= LIMITS.city &&
-            typeof c.area === 'string' &&
-            c.area.length <= LIMITS.area,
-        )
-        .slice(0, LIMITS.savedCases);
+
+      const accepted = new Map();
+      for (const record of raw) {
+        if (!isValidCase(record) || accepted.has(record.id)) continue;
+        accepted.set(record.id, caseMetadata(record));
+        if (accepted.size >= LIMITS.savedCases) break;
+      }
+      return [...accepted.values()];
     } catch {
       storeOK = false;
       return [];
@@ -818,7 +846,7 @@
    */
   function persistCases() {
     try {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(cases));
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(cases.map(caseMetadata)));
       storeOK = true;
     } catch {
       storeOK = false;
@@ -1671,7 +1699,7 @@
     initializeApp();
     if (new URLSearchParams(location.search).get('test') === '1') {
       const script = document.createElement('script');
-      script.src = 'tests.js?v=1.4';
+      script.src = 'tests.js?v=1.5';
       document.body.append(script);
     }
   }

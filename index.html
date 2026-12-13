@@ -6,7 +6,7 @@
     <meta name="theme-color" content="#123f32" />
     <meta name="description" content="Bilingual community crisis coordination prototype." />
     <title>LifeBridge SevaSaathi | Crisis Coordination</title>
-    <link rel="stylesheet" href="styles.css?v=1.4" />
+    <link rel="stylesheet" href="styles.css?v=1.5" />
   </head>
   <body>
     <a class="skip" href="#main">Skip to content</a>
@@ -29,7 +29,7 @@
         ><a href="#faq">FAQ</a>
       </nav>
     </header>
-    <main id="main">
+    <main id="main" tabindex="-1">
       <aside class="emergency">
         <strong>Immediate danger in India?</strong> Call <a href="tel:112">112</a> now. This
         prototype does not dispatch help.
@@ -146,7 +146,7 @@
             </div>
             <details>
               <summary>Optional Gemini: improve the report</summary>
-              <p>
+              <p id="geminiPrivacy">
                 Use a temporary, low-quota Gemini key. If you choose Send to Gemini, Google
                 receives a contact-filtered copy of the request and any selected media. Use
                 only fictional or fully anonymized data.
@@ -174,7 +174,14 @@
                 analyze offline.</small
               >
               <p id="mediaError" class="fieldError"></p>
-              <button id="sendGemini" type="button" class="secondary">Send to Gemini</button>
+              <button
+                id="sendGemini"
+                aria-describedby="geminiPrivacy"
+                type="button"
+                class="secondary"
+              >
+                Send to Gemini
+              </button>
             </details>
             <p id="formState" class="status" role="status" aria-live="polite"></p>
             <button id="analyzeBtn" class="button" type="submit">
@@ -202,6 +209,7 @@
             <label for="meter" id="priority"></label
             ><meter
               id="meter"
+              aria-describedby="reason"
               min="0"
               max="100"
               low="40"
@@ -219,8 +227,11 @@
               online request. In India, <a href="tel:112">call 112</a>.
             </div>
             <div class="quickActions">
-              <button type="button" id="jumpHindi">Open Hindi draft</button
-              ><button type="button" id="jumpSos" hidden>Open SOS draft</button>
+              <button type="button" id="jumpHindi" aria-controls="letter">
+                Open Hindi draft</button
+              ><button type="button" id="jumpSos" aria-controls="sosBox" hidden>
+                Open SOS draft
+              </button>
             </div>
             <h3>Sample resource matches</h3>
             <p class="note">
@@ -237,8 +248,16 @@
             <ul id="resources"></ul>
             <h3 id="draftHeading" tabindex="-1">Shareable help request</h3>
             <div class="letterActions">
-              <button type="button" id="enBtn" aria-pressed="true">English</button
-              ><button type="button" id="hiBtn" aria-pressed="false">हिन्दी</button
+              <button type="button" id="enBtn" aria-controls="letter" aria-pressed="true">
+                English</button
+              ><button
+                type="button"
+                id="hiBtn"
+                lang="hi"
+                aria-controls="letter"
+                aria-pressed="false"
+              >
+                हिन्दी</button
               ><button type="button" id="copy">Copy request</button
               ><button type="button" id="download">Download both (.txt)</button>
             </div>
@@ -326,7 +345,7 @@
       </section>
     </main>
     <footer>
-      <small>Build 1.4</small><strong>LifeBridge SevaSaathi</strong
+      <small>Build 1.5</small><strong>LifeBridge SevaSaathi</strong
       ><span
         >Prototype only. Review all reports. India emergencies:
         <a href="tel:112">112</a>.</span
@@ -335,6 +354,6 @@
     <div id="toast" class="toast" aria-hidden="true" hidden></div>
     <div id="toastAnnounce" class="srOnly" role="status" aria-live="polite"></div>
     <div id="resultAnnounce" class="srOnly" role="status" aria-live="polite"></div>
-    <script src="app.js?v=1.4" defer></script>
+    <script src="app.js?v=1.5" defer></script>
   </body>
 </html>

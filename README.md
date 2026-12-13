@@ -1,6 +1,6 @@
 # LifeBridge SevaSaathi
 
-**Build 1.4** · **130 automated tests**
+**Build 1.5** · **135 automated tests**
 
 **LIFEBridge AI · Selected Scenario 6: Community Crisis Coordination · PromptWars × NEXORA**
 
@@ -81,17 +81,18 @@ Enter, never calls Gemini. The test runner is loaded only with `?test=1`.
 
 - Run `npm test` from the repository root (Node.js 22+). No dependency install
   is required. This runs `node tests.js` and `node ui.test.js`.
-- Build 1.4: **119/119 core + 11/11 fake-DOM UI = 130 passed, 0 failed**.
+- Build 1.5: **119/119 core + 16/16 fake-DOM UI = 135 passed, 0 failed**.
   The UI suite covers required fields, accessibility states, safe draft rendering,
   metadata-only saving, invalid stored data, bilingual toggles, edit invalidation,
-  persisted case status, rejected media headers and Gemini fallback.
+  persisted case status, rejected media headers, Gemini fallback and cancellation,
+  metadata-only rewrites of legacy cases, and keyboard/language markup.
 - Run `npm run test:coverage` for the combined V8 coverage of `app.js` from
   the core and fake-DOM suites. On Node 24.24.0, the measured baseline was
-  **92.67% lines, 88.97% branches, and 81.37% functions**. The coverage runner
+  **95.02% lines, 90.16% branches, and 87.50% functions**. The coverage runner
   groups the core suite as one test file; use `npm test` for individual case
   totals. Coverage does not include the browser QA harness.
 - Format source with Prettier 3.6.2 using the checked-in `.prettierrc`.
-- Open the [browser test panel](https://rdsteam18.github.io/sevasaathi-ai/?test=1&v=1.4)
+- Open the [browser test panel](https://rdsteam18.github.io/sevasaathi-ai/?test=1&v=1.5)
   for the 119 core results. The separate fake-DOM suite runs in Node only.
   The normal app does not load the browser test runner.
 - GitHub Actions runs `npm test` on every push using Node.js 22. The
@@ -103,7 +104,8 @@ Enter, never calls Gemini. The test runner is loaded only with `?test=1`.
 Semantic HTML, landmarks and skip link; explicit form labels, keyboard focus, text-based chart values, live statuses, mobile layout and reduced motion. Color is not the only priority indicator. Full WCAG AA conformance has not been independently audited.
 
 ## Security and responsible use
-No hardcoded or stored keys. The optional Gemini key is used only for the immediate HTTPS request to Google and is cleared from the input. The standard Analyze offline action and Enter in the form never send to Gemini. An explicit button is required; recognizable links, email addresses and long digit strings are filtered from shared drafts and outbound text. This is not anonymity protection. The app does not redact attachments; any media sent to Gemini must be anonymized by the user beforehand. Never use private data or live identifiable photos for testing. Text is rendered with `textContent`, input size is bounded and the declared media type is checked against the file header, and downloads contain plain text. Only case metadata is saved locally. No personal data is required, no location lookup is performed, and no messages are sent. If anyone is in immediate danger in India, call [112](https://112.gov.in/). Do not rely on a sample match or AI score to make emergency decisions.
+No hardcoded or stored keys. The optional Gemini key is used only for the immediate HTTPS request to Google and is cleared from the input. The standard Analyze offline action and Enter in the form never send to Gemini. An explicit button is required; recognizable links, email addresses and long digit strings are filtered from shared drafts and outbound text. This is not anonymity protection. The app does not redact attachments; any media sent to Gemini must be anonymized by the user beforehand. Never use private data or live identifiable photos for testing. Text is rendered with `textContent`, input size is bounded and the declared media type is checked against the file header, and downloads contain plain text. Only case metadata is saved locally. Legacy records are validated and only the
+seven supported fields are retained when browser storage is next written. No personal data is required, no location lookup is performed, and no messages are sent. If anyone is in immediate danger in India, call [112](https://112.gov.in/). Do not rely on a sample match or AI score to make emergency decisions.
 
 ## Future scope
 Replace fictional providers with consented, jurisdiction-verified entries, service area, availability timestamp and a verified coordinator. No cross-city matches or invented contact details are shown. Add language and accessibility testing with communities, a server-side model gateway with abuse controls, time-limited privacy-preserving requests, and measure median time from intake to a verified referral, the proportion of requests acknowledged, and the rate of completed handoffs. Compare against manually forwarded messages in a consented pilot; do not count sample matches as impact.

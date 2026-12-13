@@ -100,11 +100,12 @@ function createElement(tag, document, hidden = false) {
 }
 
 /** Read markup IDs and initial hidden flags, then evaluate in an independent VM. */
-function boot({ stored } = {}) {
+function boot({ stored, fetchImpl } = {}) {
   const nodes = new Map();
   const storedValues = new Map();
   if (stored !== undefined) storedValues.set(STORAGE_KEY, stored);
   const requests = [];
+  const clipboard = [];
   const document = {
     activeElement: null,
     getElementById(id) {
@@ -130,7 +131,7 @@ function boot({ stored } = {}) {
       location: { search: '' },
       URLSearchParams,
       AbortController,
-      AbortController,
+      navigator: { clipboard: { writeText: async (text) => clipboard.push(text) } },
       // The asserted UI updates are synchronous; leave animation timers inert.
       setTimeout: () => 1,
       clearTimeout: () => {},
@@ -140,6 +141,7 @@ function boot({ stored } = {}) {
       },
       fetch: async (...args) => {
         requests.push(args);
+        if (fetchImpl) return fetchImpl(...args);
         throw new Error('Network disabled in the UI test fixture');
       },
     },
@@ -155,6 +157,7 @@ function boot({ stored } = {}) {
   return {
     element,
     requests,
+    clipboard,
     document,
     storedValues,
     fill(fields = REPORT) {
@@ -333,4 +336,78 @@ test('editing an analyzed request hides the stale draft until it is re-analyzed'
   assert.match(ui.element('resultAnnounce').textContent, /analyze again/i);
   ui.submit();
   assert.match(ui.element('category').textContent, /^Food\b/);
+});
+
+test('rewriting a legacy case stores only allowed metadata and skips invalid duplicates', () => {
+  const prior = {
+    id: 'SS-ABCDEFGH',
+    area: 'Nikol',
+    city: 'Ahmedabad',
+    category: 'Rescue',
+    level: 'High',
+    status: 'Pending',
+    sample: false,
+  };
+  const ui = boot({
+    stored: JSON.stringify([
+      { ...prior, key: 'synthetic-secret', detail: 'synthetic narrative', media: 'fixture' },
+      { ...prior, id: ['SS-ABCDEFGH'] },
+      { ...prior, status: 'Resolved' },
+      { ...prior, id: 'SS-IJKLMNOP', category: 'Unknown' },
+    ]),
+  });
+  const cases = ui.element('caseList');
+  assert.equal(cases.children.length, 1);
+  cases.children[0].children[1].click();
+  assert.deepEqual(JSON.parse(ui.storedValues.get(STORAGE_KEY)), [
+    { ...prior, status: 'Resolved' },
+  ]);
+});
+
+test('hero sample routes offline and keeps fictional provenance', () => {
+  const ui = boot();
+  ui.element('heroSample').click();
+  assert.equal(ui.element('sampleNotice').hidden, false);
+  assert.match(ui.element('resultMode').textContent, /Sample input/);
+  assert.match(ui.element('priority').textContent, /97\/100/);
+  assert.equal(ui.document.activeElement, ui.element('resultTitle'));
+  assert.equal(ui.requests.length, 0);
+});
+
+test('copy writes only the language currently shown and sends no request', async () => {
+  const ui = boot();
+  ui.fill();
+  ui.submit();
+  ui.element('jumpHindi').click();
+  await ui.element('copy').click();
+  assert.deepEqual(ui.clipboard, [ui.element('letter').textContent]);
+  assert.match(ui.element('toastAnnounce').textContent, /copied/i);
+  assert.equal(ui.requests.length, 0);
+});
+
+test('editing a pending Gemini result aborts it and ignores a late reply', async () => {
+  let complete;
+  const inProgress = new Promise((resolve) => {
+    complete = resolve;
+  });
+  const ui = boot({ fetchImpl: () => inProgress });
+  ui.fill({ ...REPORT, key: 'synthetic-key' });
+  ui.element('sendGemini').click();
+  const [, options] = ui.requests[0];
+  ui.element('detail').value = 'Another food request for nearby residents.';
+  ui.element('detail').listeners.get('input')();
+  assert.equal(options.signal.aborted, true);
+  complete({ ok: false });
+  await new Promise((resolve) => setImmediate(resolve));
+  assert.equal(ui.element('result').hidden, true);
+  assert.equal(ui.element('sendGemini').disabled, false);
+  assert.match(ui.element('resultAnnounce').textContent, /analyze again/i);
+});
+
+test('skip link and language controls expose focus and language metadata', () => {
+  assert.match(HTML, /<a\b[^>]*class="skip"[^>]*href="#main"/s);
+  assert.match(HTML, /<main\b[^>]*id="main"[^>]*tabindex="-1"/s);
+  assert.match(HTML, /<button\b[^>]*id="hiBtn"[^>]*lang="hi"[^>]*aria-controls="letter"/s);
+  assert.match(HTML, /<button\b[^>]*id="enBtn"[^>]*aria-controls="letter"/s);
+  assert.match(HTML, /<button\b[^>]*id="jumpSos"[^>]*aria-controls="sosBox"/s);
 });
