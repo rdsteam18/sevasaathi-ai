@@ -41,9 +41,52 @@ One page. Pure HTML, CSS and vanilla JavaScript; no framework, build, CDN or ext
 ## How to run
 Open `index.html` locally with the source files beside it. For GitHub Pages choose **Settings → Pages → Deploy from a branch → main → /(root)**.
 
+## Architecture
+
+The app has no build step or client dependencies. The main files are:
+
+| File | Responsibility |
+| --- | --- |
+| `index.html` | Semantic report form, results, local case list and dashboard. |
+| `styles.css` | Responsive layout, visible focus states, and reduced-motion support. |
+| `app.js` | Constants and sample data; intake validation; triage, matching and bilingual drafts; case storage; optional Gemini; UI rendering; event handlers. |
+| `tests.js` | Named unit and regression cases under seven groups, with CLI and visible browser results. |
+| `qa.html` / `qa.js` | Browser checks for reflow, labels, focus and text resizing. |
+| `benchmark.js` | Reproducible comparison using fictional handoff examples only. |
+
+The form validates and normalizes input before the decision engine runs. The engine
+returns a result object; UI functions render it without recalculating the scores.
+Saving writes only case metadata to browser storage. The offline form, including
+Enter, never calls Gemini. The test runner is loaded only with `?test=1`.
+
+## How the AI triage works
+
+1. Normalize Hindi, English and Hinglish text and look for weighted category terms.
+   A user-selected help type takes precedence over a keyword match.
+2. Calculate urgency separately using the unchanged category baselines, waiting
+   time, access concerns and vulnerable or large groups. Immediate danger uses the
+   explicit danger flag or the existing danger signals, not a high score alone.
+3. Rank fictional same-city resources by need and area. The visible reasons explain
+   the fit; they do not confirm availability or promise dispatch.
+4. Generate English and Hindi drafts. If the user selects **Send to Gemini**, the
+   app validates the response before refining the result. Failed or canceled calls
+   leave the offline result in place.
+
 ## Testing
-`node tests.js` or open the live URL with `?test=1` and inspect the browser console. You can also enter `runSevaSaathiTests()` in the console. Build 1.2: **53 automated tests** cover safety-critical Hindi/Hinglish cues, localized counts, field limits, contact filtering, matching, stale requests, schema validation and mocked Gemini success/failures. [Layout harness](https://rdsteam18.github.io/sevasaathi-ai/qa.html) measures the app at 320 CSS pixels and under 200% text-size stress. Negative and mocked tests do not replace a valid-key end-to-end Gemini check.
-Manual: try a keyboard-only report; load all six samples; check 112 for a rescue case; try a missing location and invalid count; switch Hindi and download; save, toggle and reload a case; try an invalid Gemini key and check fallback; verify successful live Gemini separately with an authorized key and synthetic inputs.
+
+- Run `node tests.js` from the repository root. The command returns a nonzero exit
+  code if any case fails.
+- Open the live app with [`?test=1`](https://rdsteam18.github.io/sevasaathi-ai/?test=1)
+  for the **visible** total, passed, failed, and individually named results. The
+  normal app does not show this panel or download the test runner.
+- **110 named tests** cover all seven help categories, urgency boundaries,
+  same-city matching and tie ordering, bilingual drafts, localized counts and
+  input limits, plain-text rendering, file signatures, cancellation and
+  mocked Gemini success and failure.
+- The [layout harness](https://rdsteam18.github.io/sevasaathi-ai/qa.html) exercises
+  narrow phone to tablet/desktop sizes and 200% text-size stress. Browser and
+  mocked API tests are not a full accessibility or security certification and
+  do not replace a valid-key Gemini check.
 
 ## Accessibility
 Semantic HTML, landmarks and skip link; explicit form labels, keyboard focus, text-based chart values, live statuses, mobile layout and reduced motion. Color is not the only priority indicator. Full WCAG AA conformance has not been independently audited.
