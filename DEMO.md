@@ -10,3 +10,14 @@
 - Verify README, demo screenshot or clip, sample labels, tests and file size.
 - Use fictional inputs and a private key for the Gemini demonstration; never show the key on video.
 - Submit live URL, public repo, and a short AI-use description through Hack2skill by 5 PM IST.
+
+## Short video outline (60 seconds)
+| Time | On screen | Narration cue |
+|---|---|---|
+| 0–8s | Hero, Scenario 6 label and three impact cards | “Messy requests slow down people who need help.” |
+| 8–24s | One-click flood sample, score reasons, 112 and sample cards | “Immediate danger appears above simulation. Nothing is dispatched.” |
+| 24–38s | Open Hindi followed by trusted-contact SOS | “A resident can review, copy or download, and only they send it.” |
+| 38–50s | Food sample, same-area match reason, then My Cases | “Help is ranked by need and location. Tracking is local.” |
+| 50–60s | A pre-tested, anonymous Gemini demo result, or clearly label offline if no key is available | “With an opted-in key, Gemini adds context from media. In a pilot we would measure verified handoffs.” |
+
+**Record safely:** hide the address bar when it contains unrelated data, never record the Gemini key, and do not show identifiable images or real crisis details. Do not present an offline or mocked answer as Gemini.
