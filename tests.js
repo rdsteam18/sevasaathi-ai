@@ -97,7 +97,14 @@
         ['Hindi unconscious', 'व्यक्ति बेहोश है'],
         ['Hinglish trapped phrase', 'log fase hue hain'],
         ['Hinglish rising water', 'paani chadh raha hai'],
-        ['English fire cue', 'fire spreading']
+        ['English fire cue', 'fire spreading'],
+        ['Hindi fire ignition cue', 'घर में आग लग गई'],
+        ['English drowning cue', 'someone is drowning'],
+        ['English heart attack cue', 'someone may be having a heart attack'],
+        ['English bleeding cue', 'one person is bleeding'],
+        ['Hindi filled water cue', 'यहाँ पानी भर गया है'],
+        ['Hindi rooftop cue', 'परिवार छत पर है'],
+        ['English ambulance cue', 'we need an ambulance']
       ], text => equal(urgency(text).danger, true)),
       ['A large food request can be High without a danger flag', () => {
         const result = urgency('Need food tonight, families have no food', 'Food', 50);
@@ -106,6 +113,12 @@
       }],
       ['Large groups add priority points', () => {
         ok(urgency('food today', 'Food', 50).score > urgency('food today', 'Food', 2).score);
+      }],
+      ['The word know does not trigger the now urgency bonus', () => {
+        const ordinary = urgency('I know we need food', 'Food', 1);
+        const urgent = urgency('We need food now', 'Food', 1);
+        equal(ordinary.score, urgency('We need food', 'Food', 1).score);
+        ok(urgent.score > ordinary.score);
       }],
       ['Waiting period affects the reason', () => {
         includes(urgency('७ दिन से food की जरूरत').reason, '7 day(s)');

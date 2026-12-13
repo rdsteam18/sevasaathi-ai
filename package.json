@@ -1,0 +1,9 @@
+{
+  "name": "lifebridge-sevasaathi",
+  "version": "1.3.0",
+  "private": true,
+  "description": "Dependency-free community crisis coordination prototype",
+  "scripts": {
+    "test": "node tests.js && node ui.test.js"
+  }
+}

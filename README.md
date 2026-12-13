@@ -51,6 +51,8 @@ The app has no build step or client dependencies. The main files are:
 | `styles.css` | Responsive layout, visible focus states, and reduced-motion support. |
 | `app.js` | Constants and sample data; intake validation; triage, matching and bilingual drafts; case storage; optional Gemini; UI rendering; event handlers. |
 | `tests.js` | Named unit and regression cases under seven groups, with CLI and visible browser results. |
+| `ui.test.js` | Node built-in fake-DOM tests of form, storage and draft interactions. |
+| `.github/workflows/test.yml` | Runs `npm test` on every push with Node.js 22. |
 | `qa.html` / `qa.js` | Browser checks for reflow, labels, focus and text resizing. |
 | `benchmark.js` | Reproducible comparison using fictional handoff examples only. |
 
@@ -74,25 +76,26 @@ Enter, never calls Gemini. The test runner is loaded only with `?test=1`.
 
 ## Testing
 
-- Run `node tests.js` from the repository root. The command returns a nonzero exit
-  code if any case fails.
-- Open the live app with [`?test=1`](https://rdsteam18.github.io/sevasaathi-ai/?test=1)
-  for the **visible** total, passed, failed, and individually named results. The
-  normal app does not show this panel or download the test runner.
-- **110 named tests** cover all seven help categories, urgency boundaries,
-  same-city matching and tie ordering, bilingual drafts, localized counts and
-  input limits, plain-text rendering, file signatures, cancellation and
-  mocked Gemini success and failure.
-- The [layout harness](https://rdsteam18.github.io/sevasaathi-ai/qa.html) exercises
-  narrow phone to tablet/desktop sizes and 200% text-size stress. Browser and
-  mocked API tests are not a full accessibility or security certification and
-  do not replace a valid-key Gemini check.
+- Run `npm test` from the repository root (Node.js 22+). No dependency install
+  is required. This runs `node tests.js` and `node ui.test.js`.
+- Build 1.3 audit validation: **118/118 core tests and 7/7 fake-DOM UI tests
+  passed (125 total, 0 failed)**. The UI suite checks required fields and
+  `aria-invalid`, live result rendering, literal text, metadata-only saving,
+  corrupt storage recovery, no network call without a Gemini key, and Hindi
+  language and pressed-state attributes.
+- Open the [browser test panel](https://rdsteam18.github.io/sevasaathi-ai/?test=1&build=1.3-audit)
+  for the 118 core results. The separate fake-DOM suite runs in Node only.
+  The normal app does not load the browser test runner.
+- GitHub Actions runs `npm test` on every push using Node.js 22. The
+  [layout harness](https://rdsteam18.github.io/sevasaathi-ai/qa.html) checks
+  responsive layout and accessibility behaviors separately. Mocked and
+  negative API tests do not replace a successful live Gemini check.
 
 ## Accessibility
 Semantic HTML, landmarks and skip link; explicit form labels, keyboard focus, text-based chart values, live statuses, mobile layout and reduced motion. Color is not the only priority indicator. Full WCAG AA conformance has not been independently audited.
 
 ## Security and responsible use
-No hardcoded or stored keys. The optional Gemini key is used only for the immediate HTTPS request to Google and is cleared from the input. The standard Analyze offline action and Enter in the form never send to Gemini. An explicit button is required; recognizable links, email addresses and long digit strings are filtered from shared drafts and outbound text. This is not anonymity protection. Never use private data or live identifiable photos for testing. Text is rendered with `textContent`, input size is bounded and the declared media type is checked against the file header, and downloads contain plain text. Only case metadata is saved locally. No personal data is required, no location lookup is performed, and no messages are sent. If anyone is in immediate danger in India, call [112](https://112.gov.in/). Do not rely on a sample match or AI score to make emergency decisions.
+No hardcoded or stored keys. The optional Gemini key is used only for the immediate HTTPS request to Google and is cleared from the input. The standard Analyze offline action and Enter in the form never send to Gemini. An explicit button is required; recognizable links, email addresses and long digit strings are filtered from shared drafts and outbound text. This is not anonymity protection. The app does not redact attachments; any media sent to Gemini must be anonymized by the user beforehand. Never use private data or live identifiable photos for testing. Text is rendered with `textContent`, input size is bounded and the declared media type is checked against the file header, and downloads contain plain text. Only case metadata is saved locally. No personal data is required, no location lookup is performed, and no messages are sent. If anyone is in immediate danger in India, call [112](https://112.gov.in/). Do not rely on a sample match or AI score to make emergency decisions.
 
 ## Future scope
 Replace fictional providers with consented, jurisdiction-verified entries, service area, availability timestamp and a verified coordinator. No cross-city matches or invented contact details are shown. Add language and accessibility testing with communities, a server-side model gateway with abuse controls, time-limited privacy-preserving requests, and measure median time from intake to a verified referral, the proportion of requests acknowledged, and the rate of completed handoffs. Compare against manually forwarded messages in a consented pilot; do not count sample matches as impact.

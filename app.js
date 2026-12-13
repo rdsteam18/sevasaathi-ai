@@ -24,7 +24,8 @@
     '(trapped|stranded|phans|fase hue|phansa|stuck in|cannot breathe|unconscious|' +
       'rising water|paani chadh|pani chadh|building collapse|fire spreading|फँस|फंस|' +
       ('बेहोश|साँस नहीं|सांस नहीं|सांस लेने में मुश्किल|साँस लेने में मुश्किल|आग ' +
-        'फैल|जान को खतरा)'),
+        'फैल|जान को खतरा|आग लग|drowning|heart attack|bleeding|पानी भर गया|' +
+        'छत पर|ambulance)'),
     'iu',
   );
   const URGENCY = {
@@ -449,7 +450,7 @@
     const d = signalText(input);
     const danger = manualDanger || IMMEDIATE_DANGER_PATTERN.test(d);
     const vulnerable = /(children|child|elderly|senior|elder|बच्च|बुजुर्ग|bacch)/iu.test(d);
-    const time = /(tonight|today|urgent|now|aaj|jaldi|आज रात|आज|तुरंत|तत्काल)/iu.test(d);
+    const time = /(tonight|today|urgent|\bnow\b|aaj|jaldi|आज रात|आज|तुरंत|तत्काल)/iu.test(d);
     const hazard = /(no food|no shelter|blocked road|unsafe|injur|बीमार|घायल|khatra)/iu.test(d);
     const days = +(d.match(/(\d{1,3})\s*(?:days?|din|दिन)/u)?.[1] || 0);
     const base = BASE_URGENCY[category] || BASE_URGENCY.Other;
@@ -1436,7 +1437,7 @@
     initializeApp();
     if (new URLSearchParams(location.search).get('test') === '1') {
       const script = document.createElement('script');
-      script.src = 'tests.js?v=1.3';
+      script.src = 'tests.js?v=1.3&audit=1';
       document.body.append(script);
     }
   }

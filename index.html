@@ -267,7 +267,7 @@
           <li>Describe the crisis, location and how many people may need help.</li>
           <li>
             Review urgency, sample matches and verified official safety resources. Gemini can also
-            interpret redacted media.
+            interpret the anonymized media you choose to attach.
           </li>
           <li>
             Send only the draft you review, yourself. Save the request only if you want local
@@ -301,15 +301,16 @@
         <details>
           <summary>What does Gemini see?</summary>
           <p>
-            Only when you explicitly choose Send to Gemini: your description, approximate area and
-            any selected media go directly to Google's Gemini API. The app does not save your key or
-            media.
+            Only when you explicitly choose Send to Gemini: your description, city and approximate
+            area, people count, selected need type, danger checkbox state, and any attached media
+            are sent to Google's Gemini API. The app does not anonymize attachments or save your key
+            or media.
           </p>
         </details>
       </section>
     </main>
     <footer>
-      <small>Build 1.2 · Submission checks</small><strong>LifeBridge SevaSaathi</strong
+      <small>Build 1.3 · Submission checks</small><strong>LifeBridge SevaSaathi</strong
       ><span
         >Prototype only. Review all reports. India emergencies: <a href="tel:112">112</a>.</span
       >
@@ -317,6 +318,6 @@
     <div id="toast" class="toast" aria-hidden="true" hidden></div>
     <div id="toastAnnounce" class="srOnly" role="status" aria-live="polite"></div>
     <div id="resultAnnounce" class="srOnly" role="status" aria-live="polite"></div>
-    <script src="app.js?v=1.3" defer></script>
+    <script src="app.js?v=1.3&amp;audit=1" defer></script>
   </body>
 </html>
