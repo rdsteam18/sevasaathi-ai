@@ -2,13 +2,13 @@
 
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
+const path = require('node:path');
 const test = require('node:test');
 const vm = require('node:vm');
 
-const SCRIPT = new vm.Script(fs.readFileSync(__dirname + '/app.js', 'utf8'), {
-  filename: 'app.js',
-});
-const HTML = fs.readFileSync(__dirname + '/index.html', 'utf8');
+const APP_PATH = path.join(__dirname, 'app.js');
+const SCRIPT = new vm.Script(fs.readFileSync(APP_PATH, 'utf8'), { filename: APP_PATH });
+const HTML = fs.readFileSync(path.join(__dirname, 'index.html'), 'utf8');
 const STORAGE_KEY = 'sevasaathi-cases-v1';
 const REPORT = {
   detail: 'Nikol flood: 12 people are trapped and water is rising.',

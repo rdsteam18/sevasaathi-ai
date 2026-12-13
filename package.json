@@ -4,6 +4,7 @@
   "private": true,
   "description": "Dependency-free community crisis coordination prototype",
   "scripts": {
-    "test": "node tests.js && node ui.test.js"
+    "test": "node tests.js && node ui.test.js",
+    "test:coverage": "node --test --experimental-test-coverage --test-coverage-include=app.js tests.js ui.test.js"
   }
 }

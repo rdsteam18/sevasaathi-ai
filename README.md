@@ -85,6 +85,11 @@ Enter, never calls Gemini. The test runner is loaded only with `?test=1`.
   The UI suite covers required fields, accessibility states, safe draft rendering,
   metadata-only saving, invalid stored data, bilingual toggles, edit invalidation,
   persisted case status, rejected media headers and Gemini fallback.
+- Run `npm run test:coverage` for the combined V8 coverage of `app.js` from
+  the core and fake-DOM suites. On Node 24.24.0, the measured baseline was
+  **92.67% lines, 88.97% branches, and 81.37% functions**. The coverage runner
+  groups the core suite as one test file; use `npm test` for individual case
+  totals. Coverage does not include the browser QA harness.
 - Format source with Prettier 3.6.2 using the checked-in `.prettierrc`.
 - Open the [browser test panel](https://rdsteam18.github.io/sevasaathi-ai/?test=1&v=1.4)
   for the 119 core results. The separate fake-DOM suite runs in Node only.
