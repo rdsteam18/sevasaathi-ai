@@ -959,6 +959,66 @@
     );
   }
   /**
+   * Render the score, safety notices, and local SOS draft for one assessment.
+   * @param {object} urgency - Score, level, danger flag, and explanation.
+   * @param {object} input - Validated report used for a trusted-contact draft.
+   * @param {string} category - Selected help category.
+   * @returns {void}
+   */
+  function renderUrgency(urgency, input, category) {
+    byId('meter').value = urgency.score;
+    byId('priority').textContent = urgency.level + ' priority · ' + urgency.score + '/100';
+    byId('priority').className = 'badge ' + urgency.level.toLowerCase();
+    byId('reason').textContent = urgency.reason;
+    const high = urgency.level === 'High';
+    byId('urgentNotice').hidden = !urgency.danger;
+    byId('timeNotice').hidden = !high || urgency.danger;
+    byId('jumpSos').hidden = !high;
+    byId('sosBox').hidden = !high;
+    byId('sos').textContent = high ? sosText(input, category) : '';
+    byId('timeline').textContent = urgency.danger
+      ? 'Act now for immediate danger. Do not wait for this tool.'
+      : high
+        ? 'Check with an official coordinator now; sample availability is not verified.'
+        : 'Confirm availability with the provider before making plans. No response time ' +
+          'is guaranteed.';
+  }
+
+  /**
+   * Create one fictional directory result using text nodes.
+   * @param {object} match - Scored sample resource and explanation.
+   * @returns {HTMLElement} Card ready to insert into the results panel.
+   */
+  function createMatchCard(match) {
+    const card = createTextElement('div', undefined, 'match');
+    card.append(
+      createTextElement('strong', match.name + ' · sample'),
+      createTextElement('small', match.role + ' · ' + match.zone + ', ' + match.city),
+      createTextElement('span', match.score + '% fit · ' + match.why, 'badge low fit'),
+    );
+    return card;
+  }
+
+  /**
+   * Render scored fictional matches or explain that no sample entry fits.
+   * @param {object[]} matches - Ranked directory entries for the current result.
+   * @returns {void}
+   */
+  function renderMatchCards(matches) {
+    const cards = matches.map(createMatchCard);
+    if (cards.length === 0) {
+      cards.push(
+        createTextElement(
+          'p',
+          'No matching demo entry for this need and city. Check the official channels ' +
+            'below.',
+        ),
+      );
+    }
+    byId('matches').replaceChildren(...cards);
+  }
+
+  /**
    * Render a complete analysis result and announce its urgency.
    * @param {object} result - Current report and its analysis.
    * @param {string} mode - Offline or Gemini mode label.
@@ -974,43 +1034,10 @@
     byId('category').textContent =
       a.rule[0] + (a.confidence ? ' · ' + a.confidence + '% keyword score' : '');
     byId('authority').textContent = a.rule[1];
-    byId('meter').value = a.urgency.score;
-    byId('priority').textContent = a.urgency.level + ' priority · ' + a.urgency.score + '/100';
-    byId('priority').className = 'badge ' + a.urgency.level.toLowerCase();
-    byId('reason').textContent = a.urgency.reason;
-    const high = a.urgency.level === 'High';
-    byId('urgentNotice').hidden = !a.urgency.danger;
-    byId('timeNotice').hidden = !high || a.urgency.danger;
-    byId('jumpSos').hidden = !high;
-    byId('sosBox').hidden = !high;
-    byId('sos').textContent = high ? sosText(input, a.rule[0]) : '';
-    byId('matches').replaceChildren(
-      ...(a.matches.length
-        ? a.matches.map((m) => {
-            const card = createTextElement('div', undefined, 'match');
-            card.append(
-              createTextElement('strong', m.name + ' · sample'),
-              createTextElement('small', m.role + ' · ' + m.zone + ', ' + m.city),
-              createTextElement('span', m.score + '% fit · ' + m.why, 'badge low fit'),
-            );
-            return card;
-          })
-        : [
-            createTextElement(
-              'p',
-              'No matching demo entry for this need and city. Check the official channels ' +
-                'below.',
-            ),
-          ]),
-    );
+    renderUrgency(a.urgency, input, a.rule[0]);
+    renderMatchCards(a.matches);
     renderTextList('checklist', a.checklist);
     renderTextList('actions', steps(a.rule[0], a.urgency.danger));
-    byId('timeline').textContent = a.urgency.danger
-      ? 'Act now for immediate danger. Do not wait for this tool.'
-      : high
-        ? 'Check with an official coordinator now; sample availability is not verified.'
-        : 'Confirm availability with the provider before making plans. No response time ' +
-          'is guaranteed.';
     showResources(input, a.rule[0], a.urgency.danger);
     byId('save').disabled = !!result.saved || !!result.enhancing;
     byId('saveState').textContent = result.saved ? 'Saved as ' + result.saved : '';
@@ -1407,15 +1434,13 @@
     setTimeout(() => URL.revokeObjectURL(url), LIMITS.downloadCleanupMs);
   }
   /**
-   * Validate intake, render the local result, and optionally request Gemini.
-   * @param {boolean} useGemini - True only for the explicit Send to Gemini action.
-   * @returns {Promise<void>} Settles after rendering or preserving the offline draft.
+   * Read the browser form and report offline or Gemini-specific validation errors.
+   * @param {boolean} useGemini - Whether the user explicitly chose Gemini.
+   * @param {string} key - Temporary key, or empty when analyzing offline.
+   * @param {File|undefined} file - Attachment selected in the form.
+   * @returns {{errors: object, value: object}} Errors and normalized report fields.
    */
-  async function analyzeRequest(useGemini) {
-    invalidateCurrentAnalysis();
-    const id = revision;
-    const key = useGemini ? byId('key').value.trim() : '',
-      file = byId('media').files?.[0];
+  function validateIntake(useGemini, key, file) {
     const result = validate(
       {
         detail: byId('detail').value,
@@ -1435,6 +1460,79 @@
       (!SUPPORTED_MEDIA.has(file.type) || file.size > LIMITS.mediaBytes)
     )
       result.errors.media = 'Choose a supported photo or audio file up to 1 MB.';
+    return result;
+  }
+
+  /**
+   * Restore the send and save states after the current model request settles.
+   * @returns {void}
+   */
+  function finishGeminiRequest() {
+    pending = null;
+    current.enhancing = false;
+    byId('sendGemini').disabled = false;
+  }
+
+  /**
+   * Enhance the visible offline result, ignoring stale replies after edits.
+   * @param {number} requestRevision - Form revision captured when analysis began.
+   * @param {string} key - Validated temporary Gemini key.
+   * @param {File|undefined} file - Optional attachment to check before sending.
+   * @returns {Promise<void>} Settles after enhancement, fallback, or cancellation.
+   */
+  async function enhanceCurrentReport(requestRevision, key, file) {
+    byId('key').value = '';
+    const controller = new AbortController();
+    pending = controller;
+    byId('sendGemini').disabled = true;
+    if (file) {
+      const bytes = await file
+        .slice(0, LIMITS.mediaHeaderBytes)
+        .arrayBuffer()
+        .then((x) => new Uint8Array(x))
+        .catch(() => new Uint8Array());
+      if (requestRevision !== revision || !current) return;
+      if (!matchesMediaHeader(file.type, bytes)) {
+        finishGeminiRequest();
+        showResult(current, 'Offline analysis');
+        setFieldErrors({ media: 'File content does not match its format. Nothing was sent.' });
+        setFormStatus('Media not sent. Choose a supported file if you want to retry.', true);
+        byId('media').focus();
+        return;
+      }
+    }
+    setFormStatus('Offline draft ready. Gemini is checking the report…');
+    const timeout = setTimeout(() => controller.abort(), LIMITS.apiTimeoutMs);
+    const reply = await refineAnalysis(
+      current.analysis,
+      current.input,
+      key,
+      file,
+      controller.signal,
+    );
+    clearTimeout(timeout);
+    if (requestRevision !== revision || !current) return;
+    current.analysis = reply.analysis;
+    finishGeminiRequest();
+    showResult(current, reply.mode === 'gemini' ? 'Gemini assisted' : 'Offline analysis');
+    setFormStatus(
+      reply.mode === 'gemini'
+        ? 'Gemini draft ready. Check all details before sharing.'
+        : 'Gemini unavailable. The offline draft is unchanged.',
+    );
+  }
+
+  /**
+   * Validate intake, render the local result, and optionally request Gemini.
+   * @param {boolean} useGemini - True only for the explicit Send to Gemini action.
+   * @returns {Promise<void>} Settles after rendering or preserving the offline draft.
+   */
+  async function analyzeRequest(useGemini) {
+    invalidateCurrentAnalysis();
+    const id = revision;
+    const key = useGemini ? byId('key').value.trim() : '',
+      file = byId('media').files?.[0];
+    const result = validateIntake(useGemini, key, file);
     setFieldErrors(result.errors);
     const invalid = Object.keys(result.errors);
     if (invalid.length) {
@@ -1457,44 +1555,9 @@
         : 'Offline draft ready. Review before sharing.',
     );
     if (!useGemini) return;
-    byId('key').value = '';
-    const controller = new AbortController();
-    pending = controller;
-    byId('sendGemini').disabled = true;
-    if (file) {
-      const bytes = await file
-        .slice(0, LIMITS.mediaHeaderBytes)
-        .arrayBuffer()
-        .then((x) => new Uint8Array(x))
-        .catch(() => new Uint8Array());
-      if (id !== revision || !current) return;
-      if (!matchesMediaHeader(file.type, bytes)) {
-        pending = null;
-        current.enhancing = false;
-        byId('sendGemini').disabled = false;
-        showResult(current, 'Offline analysis');
-        setFieldErrors({ media: 'File content does not match its format. Nothing was sent.' });
-        setFormStatus('Media not sent. Choose a supported file if you want to retry.', true);
-        byId('media').focus();
-        return;
-      }
-    }
-    setFormStatus('Offline draft ready. Gemini is checking the report…');
-    const timeout = setTimeout(() => controller.abort(), LIMITS.apiTimeoutMs);
-    const reply = await refineAnalysis(current.analysis, input, key, file, controller.signal);
-    clearTimeout(timeout);
-    if (id !== revision || !current) return;
-    pending = null;
-    current.enhancing = false;
-    current.analysis = reply.analysis;
-    byId('sendGemini').disabled = false;
-    showResult(current, reply.mode === 'gemini' ? 'Gemini assisted' : 'Offline analysis');
-    setFormStatus(
-      reply.mode === 'gemini'
-        ? 'Gemini draft ready. Check all details before sharing.'
-        : 'Gemini unavailable. The offline draft is unchanged.',
-    );
+    await enhanceCurrentReport(id, key, file);
   }
+
   /**
    * Update the edited field and schedule a lightweight character-count refresh.
    * @param {string} fieldId - ID of the field changed by the user.
@@ -1699,7 +1762,7 @@
     initializeApp();
     if (new URLSearchParams(location.search).get('test') === '1') {
       const script = document.createElement('script');
-      script.src = 'tests.js?v=1.5';
+      script.src = 'tests.js?v=1.6';
       document.body.append(script);
     }
   }

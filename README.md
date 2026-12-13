@@ -1,6 +1,6 @@
 # LifeBridge SevaSaathi
 
-**Build 1.5** · **135 automated tests**
+**Build 1.6** · **135 automated tests**
 
 **LIFEBridge AI · Selected Scenario 6: Community Crisis Coordination · PromptWars × NEXORA**
 
@@ -59,7 +59,9 @@ The app has no build step or client dependencies. The main files are:
 | `qa.html` / `qa.js` | Browser checks for reflow, labels, focus and text resizing. |
 | `benchmark.js` | Reproducible comparison using fictional handoff examples only. |
 
-The form validates and normalizes input before the decision engine runs. The engine
+The form validates and normalizes input before the decision engine runs.
+The browser layer keeps intake validation, cancellable Gemini enhancement,
+urgency display, and match-card rendering in separate functions. The engine
 returns a result object; UI functions render it without recalculating the scores.
 Saving writes only case metadata to browser storage. The offline form, including
 Enter, never calls Gemini. The test runner is loaded only with `?test=1`.
@@ -81,18 +83,18 @@ Enter, never calls Gemini. The test runner is loaded only with `?test=1`.
 
 - Run `npm test` from the repository root (Node.js 22+). No dependency install
   is required. This runs `node tests.js` and `node ui.test.js`.
-- Build 1.5: **119/119 core + 16/16 fake-DOM UI = 135 passed, 0 failed**.
+- Build 1.6: **119/119 core + 16/16 fake-DOM UI = 135 passed, 0 failed**.
   The UI suite covers required fields, accessibility states, safe draft rendering,
   metadata-only saving, invalid stored data, bilingual toggles, edit invalidation,
   persisted case status, rejected media headers, Gemini fallback and cancellation,
   metadata-only rewrites of legacy cases, and keyboard/language markup.
 - Run `npm run test:coverage` for the combined V8 coverage of `app.js` from
   the core and fake-DOM suites. On Node 24.24.0, the measured baseline was
-  **95.02% lines, 90.16% branches, and 87.50% functions**. The coverage runner
+  **95.03% lines, 90.31% branches, and 88.07% functions**. The coverage runner
   groups the core suite as one test file; use `npm test` for individual case
   totals. Coverage does not include the browser QA harness.
 - Format source with Prettier 3.6.2 using the checked-in `.prettierrc`.
-- Open the [browser test panel](https://rdsteam18.github.io/sevasaathi-ai/?test=1&v=1.5)
+- Open the [browser test panel](https://rdsteam18.github.io/sevasaathi-ai/?test=1&v=1.6)
   for the 119 core results. The separate fake-DOM suite runs in Node only.
   The normal app does not load the browser test runner.
 - GitHub Actions runs `npm test` on every push using Node.js 22. The
