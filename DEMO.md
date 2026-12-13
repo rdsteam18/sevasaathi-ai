@@ -1,17 +1,12 @@
-# 60-second demo script
+# 60-second demo
+- **0–10 sec:** “LifeBridge SevaSaathi is for community crisis coordination. Instead of forwarding an unclear message, people get a structured help request in Hindi and English.”
+- **10–25 sec:** “I’ll load our fictional Nikol flood example. The urgency reasons are visible. Possible immediate danger directs people to India’s official 112 immediately. The trusted-contact SOS is text only; nothing is sent.”
+- **25–40 sec:** “A request for food for 50 people shows different sample matches, ranked by need and location. These are clearly fictional; official resources are separate.”
+- **40–52 sec:** “Switch draft language, copy it, or download both. Save a local case ID and track the status without an account.”
+- **52–60 sec:** “The core experience works offline. With an optional authorized Gemini key, it also interprets anonymized photos or audio. We would measure time to a verified referral once real providers join.”
 
-**0–12 sec**: “SevaSaathi AI helps residents turn a confusing civic problem or crisis into a clear next step. It understands Hindi, English and Hinglish, even with no connection in local mode.”
-
-**12–30 sec**: “I’ll load this clearly labelled Nikol flood sample. The assistant flags possible immediate harm and shows India’s official 112 guidance. It distinguishes what someone reported from what is confirmed, and it does not send anything.”
-
-**30–45 sec**: “It suggests a responsible office and a checklist, and creates draft letters in English and Hindi. I can download both. With an opted-in Gemini key, it can also interpret an anonymized image or audio and improve the report.”
-
-**45–60 sec**: “I can keep a case locally and mark it resolved myself. The dashboard labels all seeded examples and separates them from real cases. The goal is fewer incomplete complaints and clearer, safer referrals.”
-
-## Pre-submit
-- Public GitHub repo, single main branch; under 10 MB.
-- README, source files, screenshots or short demo clip present.
-- Live GitHub Pages site works without signing in.
-- Automated tests pass; test the phone view and downloadable letter.
-- Demonstrate the live Gemini path with synthetic inputs and an authorized key; no key in the repo, URL, screenshot, or video.
-- Include the public repo and demo links plus a short explanation of how AI was used. Submit before 5 PM IST.
+## Submission checklist
+- Confirm public GitHub repo, single main branch and live site that opens without login.
+- Verify README, demo screenshot or clip, sample labels, tests and file size.
+- Use fictional inputs and a private key for the Gemini demonstration; never show the key on video.
+- Submit live URL, public repo, and a short AI-use description through Hack2skill by 5 PM IST.
