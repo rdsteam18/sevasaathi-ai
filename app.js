@@ -187,6 +187,24 @@ async function gemini(input,key,file,signal,fetcher=fetch){
  return parsed;
 }
 function removeContacts(x){return digits(clean(x)).replace(/\b(?:https?:\/\/|www\.)\S+/gi,'[link omitted]').replace(/\b[\w.+-]+@[\w.-]+\.\w+\b/g,'[contact omitted]').replace(/(?:\+?\d[\d .()-]{7,}\d)/g,'[number omitted]');}
+/**
+ * Check real file header for the supported class before forwarding media.
+ * This is a lightweight format check, not content scanning or anonymization.
+ */
+function matchesMediaHeader(mime,bytes){
+ const begins=(prefix,offset=0)=>prefix.every((n,i)=>bytes[offset+i]===n);
+ const ascii=(word,offset=0)=>begins(Array.from(word,c=>c.charCodeAt(0)),offset);
+ switch(mime){
+  case 'image/jpeg': return begins([255,216,255]);
+  case 'image/png': return begins([137,80,78,71,13,10,26,10]);
+  case 'image/webp': return ascii('RIFF')&&ascii('WEBP',8);
+  case 'audio/mpeg': return ascii('ID3')||(bytes[0]===255&&(bytes[1]&224)===224);
+  case 'audio/wav': return ascii('RIFF')&&ascii('WAVE',8);
+  case 'audio/webm': return begins([26,69,223,163]);
+  case 'audio/mp4': return ascii('ftyp',4);
+  default:return false;
+ }
+}
 /** An invalid, unavailable or canceled model never replaces the offline result. */
 async function refineAnalysis(a,input,key,file,signal,fetcher=fetch){
  try{
@@ -248,8 +266,7 @@ function clearSample(){
 function download(plain){
  const url=URL.createObjectURL(new Blob([plain],{type:'text/plain;charset=utf-8'}));const a=node('a');a.href=url;a.download='lifebridge-sevasaathi-help-request.txt';document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1800);
 }
-async function onSubmit(e){
- e.preventDefault();const useGemini=e.submitter===$('sendGemini');
+async function analyzeRequest(useGemini){
  invalidate();const id=revision;
  const key=useGemini?$('key').value.trim():'',file=$('media').files?.[0];
  const result=validate({detail:$('detail').value,city:$('city').value,area:$('area').value,need:$('need').value,people:$('people').value,danger:$('danger').checked},Boolean(useGemini&&file&&key));
@@ -261,7 +278,17 @@ async function onSubmit(e){
  showResult(current,'Offline analysis');$('resultTitle').focus();setForm(file&&!useGemini?'Offline draft ready. File was not sent.':'Offline draft ready. Review before sharing.');
  if(!useGemini)return;
  $('key').value='';const controller=new AbortController();pending=controller;
- $('sendGemini').disabled=true;setForm('Offline draft ready. Gemini is checking the report…');
+ $('sendGemini').disabled=true;
+ if(file){
+  const bytes=await file.slice(0,16).arrayBuffer().then(x=>new Uint8Array(x)).catch(()=>new Uint8Array());
+  if(id!==revision||!current)return;
+  if(!matchesMediaHeader(file.type,bytes)){
+   pending=null;current.enhancing=false;$('sendGemini').disabled=false;
+   showResult(current,'Offline analysis');setFieldErrors({media:'File content does not match its format. Nothing was sent.'});
+   setForm('Media not sent. Choose a supported file if you want to retry.',true);$('media').focus();return;
+  }
+ }
+ setForm('Offline draft ready. Gemini is checking the report…');
  const timeout=setTimeout(()=>controller.abort(),16000);
  const reply=await refineAnalysis(current.analysis,input,key,file,controller.signal);clearTimeout(timeout);
  if(id!==revision||!current)return;
@@ -276,7 +303,8 @@ function init(){
  $('heroSample').onclick=()=>loadSample(sample[0]);$('clearSample').onclick=clearSample;
  $('sampleList').append(...sample.map(s=>{const b=node('button',s.title+' · sample');b.type='button';b.onclick=()=>loadSample(s);return b;}));
  for(const f of ['detail','city','area','need','people','danger','media'])$(f).addEventListener('input',()=>{invalidate();$(f).removeAttribute('aria-invalid');if(fieldsWithErrors.includes(f))$(f+'Error').textContent='';clearTimeout(draftTimer);draftTimer=setTimeout(updateCount,75);});
- $('reportForm').addEventListener('submit',onSubmit);
+ $('reportForm').addEventListener('submit',event=>{event.preventDefault();void analyzeRequest(false);});
+ $('sendGemini').onclick=()=>void analyzeRequest(true);
  $('jumpHindi').onclick=()=>{setLetter('hi');$('draftHeading').focus();};$('jumpSos').onclick=()=>{$('sosBox').open=true;$('sos').focus();};
  $('enBtn').onclick=()=>setLetter('en');$('hiBtn').onclick=()=>setLetter('hi');
  $('copy').onclick=async()=>{try{await navigator.clipboard.writeText(current.analysis.draft[activeLang]);toast('Letter copied');}catch{const s=getSelection(),r=document.createRange();r.selectNodeContents($('letter'));s.removeAllRanges();s.addRange(r);toast('Letter selected. Press Copy on your device.');}};
@@ -292,7 +320,12 @@ function init(){
   $('saveState').focus();$('save').disabled=true;toast(storeOK?'Case saved':'Saved for this session only');
  };
 }
-const api={validate,classify,priority,letters,makeAnalysis,trackingId,escapeHTML,removeContacts,sample,matchResources,sosText,steps,refineAnalysis};
+const api={validate,classify,priority,letters,makeAnalysis,trackingId,escapeHTML,removeContacts,sample,matchResources,sosText,steps,refineAnalysis,matchesMediaHeader};
 if(typeof module==='object'&&module.exports)module.exports=api;
-if(typeof window!=='undefined'){window.SevaSaathi=api;init();}
+if(typeof window!=='undefined'){
+ window.SevaSaathi=api;init();
+ if(new URLSearchParams(location.search).get('test')==='1'){
+  const script=document.createElement('script');script.src='tests.js?v=1.2';document.body.append(script);
+ }
+}
 })();

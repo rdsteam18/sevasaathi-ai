@@ -56,6 +56,11 @@ const checks=[
  ['Gemini never clears a real danger flag',async()=>{const x=await refine(async()=>apiResponse(),{input:{...example,danger:true}});ok(x.analysis.urgency.danger);equal(x.analysis.urgency.score,97);}],
  ['Gemini can flag danger when uncertain',async()=>{const x=await refine(async()=>apiResponse({...modelReply,possibleImmediateDanger:true}));ok(x.analysis.urgency.danger);}],
  ['Gemini keeps the chosen need type',async()=>{const x=await refine(async()=>apiResponse(),{input:{...example,need:'Transport'}});equal(x.analysis.rule[0],'Transport');}],
+ ['PNG signature matches supported image',()=>ok(api.matchesMediaHeader('image/png',Uint8Array.from([137,80,78,71,13,10,26,10])))],
+ ['Filename/type mismatch does not pass file check',()=>equal(api.matchesMediaHeader('image/png',Uint8Array.from([255,216,255])),false)],
+ ['Short file fails format check',()=>equal(api.matchesMediaHeader('image/webp',Uint8Array.from([82,73,70,70])),false)],
+ ['WAVE container matches WAV',()=>ok(api.matchesMediaHeader('audio/wav',Uint8Array.from([82,73,70,70,0,0,0,0,87,65,86,69])))],
+ ['Unsupported media denied by signature allowlist',()=>equal(api.matchesMediaHeader('text/plain',Uint8Array.from([65,66,67])),false)],
  ['Six labelled fictional cases',()=>{equal(api.sample.length,6);ok(api.sample.every(x=>x.id.startsWith('SS-SAMPLE-')));}]
 ];
 async function run(){

@@ -1,6 +1,38 @@
-<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>LifeBridge layout check</title>
-<h1>LifeBridge layout check</h1><p>Required text, status and controls are checked for viewport overflow. This is not a complete conformance audit.</p>
-<p id="qa-result" role="status">Checking narrow width and 200% text-size stress…</p>
-<iframe id="compact" title="320 pixel layout" width="320" height="600" src="index.html"></iframe>
-<iframe id="textsize" title="200 percent text layout" width="640" height="650" src="index.html"></iframe>
-<script src="qa.js" defer></script></html>
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>LifeBridge responsive and accessibility QA</title>
+  <style>
+    body{margin:1rem auto;max-width:68rem;padding:0 1rem;color:#182923;background:#fffef8;font:16px/1.55 system-ui,sans-serif}
+    h1,h2{line-height:1.2}summary{cursor:pointer;font-weight:700}
+    :focus-visible{outline:3px solid #a75e00;outline-offset:3px}
+    #qa-result{font-weight:700;padding:.8rem;border:2px solid #607c70;border-radius:.5rem}
+    #qa-result[data-state="fail"]{border-color:#791e20;color:#791e20}
+    .pass{color:#123f32}.fail{color:#791e20;font-weight:700}
+    .previews{width:100%;overflow:auto}
+    .previews section{margin-block:1rem}
+    iframe{display:block;border:1px solid #607c70;box-sizing:content-box}
+  </style>
+</head>
+<body>
+  <main>
+    <h1>LifeBridge responsive and accessibility QA</h1>
+    <p>This browser harness uses only fictional samples and never sends an external request or saves a case. It checks real layouts in same-origin embedded tabs. Its 200% test enlarges root and body text at a 640-pixel viewport; it is not a replacement for checking browser zoom or testing with assistive technology.</p>
+    <p id="qa-result" role="status" aria-live="polite">Running checks…</p>
+    <ol id="qa-checks" aria-label="Check results"></ol>
+    <details>
+      <summary>Manual keyboard and browser zoom steps</summary>
+      <ol>
+        <li>Open the main app in a fresh tab. Tab to “Try a sample flood report” and press Enter. Confirm focus moves to “Crisis triage &amp; matching”.</li>
+        <li>Tab through the results to “Open Hindi draft” and press Enter. Confirm focus moves to “Shareable help request”, Hindi is selected, and the next Tab reaches the draft controls.</li>
+        <li>Set the browser's page zoom to 200%, repeat the flow, and check that text, actions and focus indicators remain visible without horizontal page scrolling. Check the same flow using the operating system's reduced-motion preference.</li>
+      </ol>
+    </details>
+    <h2>Responsive previews</h2>
+    <div id="qa-previews" class="previews"></div>
+  </main>
+  <script src="qa.js" defer></script>
+</body>
+</html>
